@@ -26,7 +26,7 @@ BASE_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
 # create a function that will search the database for a given query and return a list of pubmed IDs
 # the follow code was written by Copilot
 def get_PubmedIDs_for_query(
-    query: str, retmax: int = None, esearch_url: str = None
+    query: str, retmax: int = 10000, esearch_url: str = None
 ) -> list:
     """
     Search database for a given query and return a list of IDs.
@@ -61,6 +61,11 @@ def get_idlist_from_response(response: requests.Response) -> list:
     if response.status_code == 200:
         # extract the pubmed IDs from the response
         ids = response.json()["esearchresult"]["idlist"]
+        total = int(result["count"])
+        if len(ids) < total:
+            raise ValueError(
+                f"Search matched {total} records but retrieved only {len(ids)}."
+            )
         return ids
     else:
         raise ValueError("Bad request")
@@ -98,5 +103,7 @@ def parse_year_from_Pubmed_record(pubmed_record: dict) -> int:
     :param pubmed_record: dict, the pubmed record to parse
     :return: int, the year of the record
     """
-    pubdate = pubmed_record.get("pubdate") # .get() returns None by default if key is missing
+    pubdate = pubmed_record.get(
+        "pubdate"
+    )  # .get() returns None by default if key is missing
     return int(pubdate.split()[0]) if pubdate else None

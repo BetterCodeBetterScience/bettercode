@@ -11,7 +11,12 @@ from pathlib import Path
 # put the scripts/ dir on sys.path so `import tex2qmd.*` resolves.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from tex2qmd.figures import emit_figure, rewrite_includegraphics  # noqa: E402
+from tex2qmd.figures import (  # noqa: E402
+    emit_figure,
+    png_name,
+    rewrite_includegraphics,
+    svg_name,
+)
 from tex2qmd.pandoc_bridge import run_pandoc  # noqa: E402
 from tex2qmd.postprocess import (  # noqa: E402
     boxes_to_callouts,
@@ -87,10 +92,11 @@ def build_book(latex_dir: Path, out_dir: Path) -> None:
         tex = (latex_dir / f"{target}.tex").read_text()
         qmd, pdfs = convert_chapter(tex, latex_dir, chapter)
         out_name = qmd_name(target)
+        for pdf in pdfs:
+            if emit_figure(pdf, latex_dir, out_dir) == "rasterized":
+                qmd = qmd.replace(f"({svg_name(pdf)})", f"({png_name(pdf)})")
         (out_dir / out_name).write_text(qmd)
         chapter_files.append(out_name)
-        for pdf in pdfs:
-            emit_figure(pdf, latex_dir, out_dir)
 
     (out_dir / "_quarto.yml").write_text(
         render_quarto_yml(

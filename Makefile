@@ -29,7 +29,7 @@ install:
 
 # --- Tests --------------------------------------------------------------
 test:
-	uv run pytest --cov=src/bettercode --cov-report=term-missing
+	uv run pytest --cov=src/bettercode --cov-report=term-missing tests
 
 # --- Figures ------------------------------------------------------------
 # Notebooks write color figures to latex/figures/<chapter>/ (pdf + svg) and
