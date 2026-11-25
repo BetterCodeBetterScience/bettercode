@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from hypothesis import assume, given, seed, settings, strategies as st
 from hypothesis.extra import numpy as nps
 from scipy.stats import linregress
@@ -7,27 +8,35 @@ from bettercode.testing.linear_regression import _validate_input, linear_regress
 
 
 # Test 1: Test the validation logic in isolation
-@seed(42)
-@settings(database=None)
-@given(
-    nps.arrays(
-        np.float64, (10, 1), elements=st.floats(allow_nan=True, allow_infinity=True)
-    ),
-    nps.arrays(
-        np.float64, (10,), elements=st.floats(allow_nan=True, allow_infinity=True)
-    ),
+@pytest.mark.parametrize(
+    "X, y",
+    [
+        ([[0], [1], [2]], [0, 1, 2]),
+        ([[0], [1], [2]], [4, 4, 4]),  # Constant y is valid
+    ],
 )
-def test_validate_input(X, y):
-    """Tests that our validation function correctly identifies and rejects bad data."""
-    try:
-        # Call the validation function directly
-        _validate_input(X, y)
-        linear_regression(X, y, validate=False)
-        # If it gets here, hypothesis generated valid data and the function ran successfully.
-    except ValueError:
-        # If we get here, the data was invalid. The validator correctly
-        # raised an error. This is also a successful test case.
-        pass  # Explicitly show that catching the error is the goal.
+def test_validator_accepts_valid_data(X, y):
+    """Accept finite data with a full-rank design, including constant responses."""
+    _validate_input(np.array(X, dtype=float), np.array(y, dtype=float))
+
+
+@pytest.mark.parametrize(
+    "X, y",
+    [
+        ([[0], [np.nan], [2]], [0, 1, 2]),
+        ([[0], [np.inf], [2]], [0, 1, 2]),
+        ([[0], [-np.inf], [2]], [0, 1, 2]),
+        ([[0], [1], [2]], [0, np.nan, 2]),
+        ([[0], [1], [2]], [0, np.inf, 2]),
+        ([[0], [1], [2]], [0, -np.inf, 2]),
+        ([[1], [1], [1]], [0, 1, 2]),  # Singular with intercept
+        ([[0, 0], [1, 2], [2, 4]], [0, 1, 2]),  # Dependent predictors
+    ],
+)
+def test_validator_rejects_invalid_data(X, y):
+    """Reject non-finite data and rank-deficient designs."""
+    with pytest.raises(ValueError):
+        _validate_input(np.array(X, dtype=float), np.array(y, dtype=float))
 
 
 # Test 2: Test the algorithm's correctness, assuming valid input
