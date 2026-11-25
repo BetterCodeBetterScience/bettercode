@@ -257,10 +257,13 @@ class SignalInjectionClassifier:
         config: Optional[SignalInjectionConfig] = None,
         model: Optional[object] = None,
         scorer: Optional[callable] = None,
-        rng: Optional[np.random.Generator] = None
-    ):
+        rng: Optional[np.random.Generator] = None,
+        cv: object | None = None,
+    ) -> None:
         """
         Initialize the signal injection classifier.
+
+        Use the supplied cv splitter, or construct the default from config.
         
         Parameters
         ----------
@@ -277,10 +280,12 @@ class SignalInjectionClassifier:
         self.model = model if model is not None else SGDClassifier(n_jobs=-1)
         self.scorer = scorer if scorer is not None else balanced_accuracy_score
         self.rng = rng if rng is not None else np.random.default_rng()
-        self.cv = StratifiedShuffleSplit(
-            n_splits=self.config.n_splits, 
-            test_size=self.config.test_size
-        )
+        self.cv = cv
+        if self.cv is None:
+            self.cv = StratifiedShuffleSplit(
+                n_splits=self.config.n_splits,
+                test_size=self.config.test_size
+            )
         
     def _inject_signal(self, X: np.ndarray, y: np.ndarray, beta: float) -> np.ndarray:
         """
@@ -496,6 +501,7 @@ def run_signal_injection(X, y, beta=None, model=None, cv=None, shuffle_y=False,
     classifier = SignalInjectionClassifier(
         config=config,
         model=model,
+        cv=cv,
         scorer=scorer,
         rng=rng
     )
