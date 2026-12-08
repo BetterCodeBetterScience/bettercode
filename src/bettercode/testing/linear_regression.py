@@ -21,8 +21,6 @@ def _validate_input(X: np.ndarray, y: np.ndarray) -> None:
         raise ValueError("Input data contains infinite values")
     if np.isnan(X).any() or np.isnan(y).any():
         raise ValueError("Input data contains NaN values")
-    if len(np.unique(X)) < 2 or len(np.unique(y)) < 2:
-        raise ValueError("Input data must have at least 2 unique values")
 
     X_with_intercept = np.c_[np.ones(X.shape[0]), X]
     if np.linalg.matrix_rank(X_with_intercept) < X_with_intercept.shape[1]:

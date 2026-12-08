@@ -22,6 +22,10 @@ def resolve_inputs(tex: str, base_dir: Path) -> str:
     Pandoc reads the chapter from stdin and so cannot resolve ``\\input`` itself;
     left alone the command (and the whole fragment behind it) is dropped
     silently. A missing target raises rather than losing content.
+
+    Comment lines are stripped first, at every level, so a commented-out
+    ``% \\input{...}`` is dropped instead of being inlined behind the ``%``
+    (which would comment out only the fragment's first line).
     """
 
     def _repl(match: re.Match[str]) -> str:
@@ -29,7 +33,7 @@ def resolve_inputs(tex: str, base_dir: Path) -> str:
         path = base_dir / (name if name.endswith(".tex") else f"{name}.tex")
         return resolve_inputs(path.read_text(), base_dir)
 
-    return _INPUT.sub(_repl, tex)
+    return _INPUT.sub(_repl, strip_comments(tex))
 
 
 # Pandoc parses `\noindent` as taking one argument, so `\noindent{prose}` eats

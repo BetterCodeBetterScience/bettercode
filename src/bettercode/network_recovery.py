@@ -33,20 +33,18 @@ if TYPE_CHECKING:
 Edge = tuple[str, str]
 
 
-def build_covariance(
-    edges: set[Edge], nodes: list[str], signal: float
-) -> np.ndarray:
-    """Build a covariance matrix with a known partial-correlation 
+def build_covariance(edges: set[Edge], nodes: list[str], signal: float) -> np.ndarray:
+    """Build a covariance matrix with a known partial-correlation
     signal.
 
-    Constructs the precision matrix directly so that the 
-    population partial correlation between every connected pair 
-    of nodes equals ``signal``: the precision has 1 on the 
-    diagonal and ``-signal`` at off-diagonal edge positions, since 
-    the partial correlation between i and j is 
+    Constructs the precision matrix directly so that the
+    population partial correlation between every connected pair
+    of nodes equals ``signal``: the precision has 1 on the
+    diagonal and ``-signal`` at off-diagonal edge positions, since
+    the partial correlation between i and j is
     ``-P_{ij} / sqrt(P_{ii} P_{jj})``. The matrix must be positive-
-    definite, which constrains ``signal`` below 
-    ``1 / lambda_max(adjacency)``; a clear error is raised if 
+    definite, which constrains ``signal`` below
+    ``1 / lambda_max(adjacency)``; a clear error is raised if
     violated. The returned covariance is the inverse.
     """
     n = len(nodes)
@@ -68,7 +66,7 @@ def build_covariance(
 def simulate_data(
     cov: np.ndarray, n_samples: int, rng: np.random.Generator
 ) -> np.ndarray:
-    """Draw ``n_samples`` from a zero-mean multivariate normal with 
+    """Draw ``n_samples`` from a zero-mean multivariate normal with
     covariance ``cov``."""
     return rng.multivariate_normal(np.zeros(cov.shape[0]), cov, size=n_samples)
 
@@ -78,13 +76,13 @@ def discover_edges(
 ) -> set[Edge]:
     """Recover edges via an FDR-controlled partial-correlation test.
 
-    For each pair of variables, the sample partial correlation is 
-    computed from the inverse sample covariance and converted to a 
-    p-value via the Fisher z-transform (under H0 of zero partial 
-    correlation, conditioning on the other ``n_nodes - 2`` 
-    variables, ``arctanh(r) * sqrt(n - p - 1)`` is approximately 
+    For each pair of variables, the sample partial correlation is
+    computed from the inverse sample covariance and converted to a
+    p-value via the Fisher z-transform (under H0 of zero partial
+    correlation, conditioning on the other ``n_nodes - 2``
+    variables, ``arctanh(r) * sqrt(n - p - 1)`` is approximately
     N(0, 1)). The 2-sided p-values are then adjusted across
-    all pairs using Benjamini-Hochberg, and an edge is declared 
+    all pairs using Benjamini-Hochberg, and an edge is declared
     whenever the resulting q-value is at or below ``q_threshold``.
     """
     from scipy.stats import norm
@@ -113,15 +111,15 @@ def score_recovery(
 ) -> dict[str, float]:
     """Score discovered edges against ground truth.
 
-    Returns recall, precision, false-discovery rate, and F1. 
-    Edge-case conventions (chosen so ``precision + fdr == 1`` 
-    whenever both are defined and so trivial cases score as 
+    Returns recall, precision, false-discovery rate, and F1.
+    Edge-case conventions (chosen so ``precision + fdr == 1``
+    whenever both are defined and so trivial cases score as
     perfect):
 
     - both sets empty: recall=1, precision=1, fdr=0, f1=1
-    - discovered empty, true non-empty: recall=0, precision=1, 
+    - discovered empty, true non-empty: recall=0, precision=1,
         fdr=0, f1=0
-    - true empty, discovered non-empty: recall=1, precision=0, 
+    - true empty, discovered non-empty: recall=1, precision=0,
         fdr=1, f1=0
     """
     tp = len(true_edges & discovered_edges)
@@ -140,14 +138,14 @@ def score_recovery(
 
 
 def load_ecoli_moral_graph() -> tuple[set[Edge], list[str]]:
-    """Load the ecoli70 Bayesian network from pgmpy and return its 
+    """Load the ecoli70 Bayesian network from pgmpy and return its
     moral graph.
 
-    Moralization converts a DAG into the undirected graph that 
-    represents the same conditional independence structure: each 
-    pair of co-parents (nodes sharing a common child) gets 
-    connected, then edge directions are dropped. For a Gaussian 
-    DAG, the resulting moral graph is the sparsity pattern of 
+    Moralization converts a DAG into the undirected graph and removes
+    inconsistent causal relations: each
+    pair of co-parents (nodes sharing a common child) gets
+    connected, then edge directions are dropped. For a Gaussian
+    DAG, the resulting moral graph is the sparsity pattern of
     the precision matrix.
 
     Returns:
@@ -176,9 +174,9 @@ def run_signal_threshold_sweep(
 ) -> pd.DataFrame:
     """Score recovery across all (signal, q-threshold) combinations.
 
-    For each signal level (target partial-correlation magnitude), 
-    the precision matrix is rebuilt and fresh data is drawn. For 
-    each q-threshold, the same data is rescored using 
+    For each signal level (target partial-correlation magnitude),
+    the precision matrix is rebuilt and fresh data is drawn. For
+    each q-threshold, the same data is rescored using
     ``discover_edges`` (FDR-controlled partial-correlation test).
     """
     rows = []
@@ -226,7 +224,11 @@ def draw_sweep_lines(
     )
     thresholds = sorted(df["q_threshold"].unique())
     n_levels = len(thresholds)
-    palette = gray_palette(n_levels) if grayscale else sns.color_palette("colorblind", n_levels)
+    palette = (
+        gray_palette(n_levels)
+        if grayscale
+        else sns.color_palette("colorblind", n_levels)
+    )
     color_by = dict(zip(thresholds, palette))
     marker_by = {t: MARKERS[i % len(MARKERS)] for i, t in enumerate(thresholds)}
 
@@ -253,15 +255,22 @@ def draw_sweep_lines(
         )
 
     threshold_handles = [
-        Line2D([0], [0], color=color_by[t], marker=marker_by[t], linestyle="",
-               markersize=MARKERSIZE, label=f"q = {t}")
+        Line2D(
+            [0],
+            [0],
+            color=color_by[t],
+            marker=marker_by[t],
+            linestyle="",
+            markersize=MARKERSIZE,
+            label=f"q = {t}",
+        )
         for t in thresholds
     ]
     metric_handles = [
-        Line2D([0], [0], color="0.3", linestyle="-", linewidth=LINEWIDTH,
-               label="recall"),
-        Line2D([0], [0], color="0.3", linestyle="--", linewidth=LINEWIDTH,
-               label="FDR"),
+        Line2D(
+            [0], [0], color="0.3", linestyle="-", linewidth=LINEWIDTH, label="recall"
+        ),
+        Line2D([0], [0], color="0.3", linestyle="--", linewidth=LINEWIDTH, label="FDR"),
     ]
     handles = threshold_handles + metric_handles
     ax.legend(handles=handles, title="q-threshold / metric")
@@ -310,11 +319,15 @@ def _demo() -> None:
     data = simulate_data(cov, n_samples, rng)
     discovered = discover_edges(data, nodes, q_threshold=q_threshold)
     true_positive_edges = np.array([True if e in discovered else False for e in edges])
-    false_positive_edges = np.array([True if e not in edges else False for e in discovered])
+    false_positive_edges = np.array([
+        True if e not in edges else False for e in discovered
+    ])
     stats = score_recovery(edges, discovered)
     print(f"single run @ signal={signal}, q_threshold={q_threshold}:")
     print(f"  {len(edges)} true edges, discovered {len(discovered)} edges")
-    print(f"  {sum(true_positive_edges)} true positives, {sum(false_positive_edges)} false positives")
+    print(
+        f"  {sum(true_positive_edges)} true positives, {sum(false_positive_edges)} false positives"
+    )
     print(
         f"  recall={stats['recall']:.2%}  precision={stats['precision']:.2%}  "
         f"fdr={stats['fdr']:.2%}  f1={stats['f1']:.2%}\n"
@@ -325,7 +338,9 @@ def _demo() -> None:
     signals = np.arange(0.04, 0.15, 0.02)
     q_thresholds = [1e-3, 1e-2, 5e-2]
     n_runs = 10
-    df = run_signal_threshold_sweep(edges, nodes, signals, q_thresholds, n_samples, n_runs, rng)
+    df = run_signal_threshold_sweep(
+        edges, nodes, signals, q_thresholds, n_samples, n_runs, rng
+    )
     print("sweep results:")
     print(df.to_string(index=False, float_format=lambda x: f"{x:.3f}"))
 

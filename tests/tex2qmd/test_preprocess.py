@@ -198,3 +198,16 @@ def test_mark_box_titles_leaves_other_environments_untouched():
     """Only fullbox openings are rewritten."""
     tex = "\\begin{figure}[htbp]\nstuff\n\\end{figure}"
     assert mark_box_titles(tex, 1) == tex
+
+
+def test_resolve_inputs_skips_commented_out_input(tmp_path):
+    """A commented-out \\input is dropped, not inlined behind the comment marker."""
+    (tmp_path / "box.tex").write_text("\\begin{fullbox}[Skills]\nTBD\n\\end{fullbox}")
+    tex = "Before.\n% \\input{box}\nAfter."
+    assert resolve_inputs(tex, tmp_path) == "Before.\nAfter."
+
+
+def test_resolve_inputs_skips_commented_input_inside_fragment(tmp_path):
+    """A commented-out \\input within an included file is not resolved either."""
+    (tmp_path / "outer.tex").write_text("outer\n% \\input{missing}\nend")
+    assert resolve_inputs("\\input{outer}", tmp_path) == "outer\nend"

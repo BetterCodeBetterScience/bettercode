@@ -5,7 +5,7 @@ BASE_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
 
 
 def get_PubMedIDs_for_query(
-    query: str, retmax: int | None = None, esearch_url: str | None = None
+    query: str, retmax: int = 10000, esearch_url: str | None = None
 ) -> list[str]:
     """Search PubMed for a query and return the matching record IDs.
 

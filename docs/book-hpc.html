@@ -671,7 +671,7 @@ It’s always helpful to be on good terms with the sysadmin of your local HPC sy
 <section id="containers" class="level3" data-number="11.4.3">
 <h3 data-number="11.4.3" class="anchored" data-anchor-id="containers"><span class="header-section-number">11.4.3</span> Containers</h3>
 <p>Containers solve at least two important problems for HPC users. First, as I noted in the earlier discussion, they provide a strong platform for reproducible computing; given that the HPC user has no control over operating system upgrades, containers help ensure that software dependencies will remain consistent over time. Second, they allow users to install software that may not be runnable on the HPC system; for example, the user may require a version of a package that is too old or new to run on the HPC’s current operating system. For these reasons, containers have become very popular on HPC systems.</p>
-<p>Because Docker requires that the user have root access to the system, it can’t be run by users on HPC systems (which restrict root access to sysadmnins). Instead, most HPC systems support <em>Apptainer</em> (formerly called <em>Singularity</em>) as a platform for running containers. Historically <em>Apptainer</em> couldn’t actually build the container; it could only use existing containers, defined through an image file or downloaded from an image registry such as Dockerhub. Fortunately, recent versions of <em>Apptainer</em> have an option called <code>--fakeroot</code> that (if enabled by the sysadmin) allows users to build containers directly on the HPC system, relieving them of having to separately build a <em>Docker</em> container and then convert it.</p>
+<p>Because Docker requires that the user have elevated privileges on the system, which usually are not available to regular users on these systems. Instead, most HPC systems support <em>Apptainer</em> (formerly called <em>Singularity</em>) as a platform for running containers. Historically <em>Apptainer</em> couldn’t actually build the container; it could only use existing containers, defined through an image file or downloaded from an image registry such as Dockerhub. Fortunately, recent versions of <em>Apptainer</em> have an option called <code>--fakeroot</code> that (if enabled by the sysadmin) allows users to build containers directly on the HPC system, relieving them of having to separately build a <em>Docker</em> container and then convert it.</p>
 </section>
 <section id="interactive-access-to-hpc-systems" class="level3" data-number="11.4.4">
 <h3 data-number="11.4.4" class="anchored" data-anchor-id="interactive-access-to-hpc-systems"><span class="header-section-number">11.4.4</span> Interactive access to HPC systems</h3>
@@ -748,7 +748,7 @@ It’s always helpful to be on good terms with the sysadmin of your local HPC sy
 <span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a><span class="co">#SBATCH --mem=16G</span></span>
 <span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a><span class="co">#SBATCH --time=00:10:00</span></span>
 <span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a><span class="co">#SBATCH --gpus=1</span></span>
-<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a><span class="co">#SBATCH --output=logs/%x-%j.out</span></span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a><span class="co">#SBATCH --output=%x-%j.out</span></span>
 <span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a><span class="bu">set</span> <span class="at">-euo</span> pipefail</span>
 <span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">UV_LINK_MODE</span><span class="op">=</span>copy</span>
@@ -758,21 +758,20 @@ It’s always helpful to be on good terms with the sysadmin of your local HPC sy
 <span id="cb27-17"><a href="#cb27-17" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb27-18"><a href="#cb27-18" aria-hidden="true" tabindex="-1"></a><span class="va">PROJECT_DIR</span><span class="op">=</span><span class="st">"</span><span class="va">${SLURM_SUBMIT_DIR</span><span class="op">:-</span><span class="va">$PWD}</span><span class="st">"</span></span>
 <span id="cb27-19"><a href="#cb27-19" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> <span class="st">"</span><span class="va">$PROJECT_DIR</span><span class="st">"</span></span>
-<span id="cb27-20"><a href="#cb27-20" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> logs</span>
-<span id="cb27-21"><a href="#cb27-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb27-22"><a href="#cb27-22" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span> <span class="st">"Running on host: </span><span class="va">$(</span><span class="fu">hostname</span><span class="va">)</span><span class="st">"</span></span>
-<span id="cb27-23"><a href="#cb27-23" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span> <span class="st">"Python: </span><span class="va">$(</span><span class="ex">python3</span> <span class="at">--version</span> <span class="dv">2</span><span class="op">&gt;&amp;</span><span class="dv">1</span><span class="va">)</span><span class="st">"</span></span>
-<span id="cb27-24"><a href="#cb27-24" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span> <span class="st">"uv: </span><span class="va">$(</span><span class="ex">uv</span> <span class="at">--version</span><span class="va">)</span><span class="st">"</span></span>
-<span id="cb27-25"><a href="#cb27-25" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span></span>
-<span id="cb27-26"><a href="#cb27-26" aria-hidden="true" tabindex="-1"></a><span class="ex">nvidia-smi</span> <span class="at">-L</span></span>
-<span id="cb27-27"><a href="#cb27-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb27-28"><a href="#cb27-28" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span></span>
-<span id="cb27-29"><a href="#cb27-29" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span> <span class="st">"Syncing uv environment..."</span></span>
-<span id="cb27-30"><a href="#cb27-30" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> sync <span class="at">--python</span> <span class="st">"</span><span class="va">$(</span><span class="fu">which</span> python3<span class="va">)</span><span class="st">"</span></span>
-<span id="cb27-31"><a href="#cb27-31" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb27-32"><a href="#cb27-32" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span></span>
-<span id="cb27-33"><a href="#cb27-33" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span> <span class="st">"Starting benchmark..."</span></span>
-<span id="cb27-34"><a href="#cb27-34" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run <span class="at">--python</span> <span class="st">"</span><span class="va">$(</span><span class="fu">which</span> python3<span class="va">)</span><span class="st">"</span> python gpu_demo.py <span class="at">--size</span> 2048 <span class="at">--repeats</span> 3</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb27-20"><a href="#cb27-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-21"><a href="#cb27-21" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span> <span class="st">"Running on host: </span><span class="va">$(</span><span class="fu">hostname</span><span class="va">)</span><span class="st">"</span></span>
+<span id="cb27-22"><a href="#cb27-22" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span> <span class="st">"Python: </span><span class="va">$(</span><span class="ex">python3</span> <span class="at">--version</span> <span class="dv">2</span><span class="op">&gt;&amp;</span><span class="dv">1</span><span class="va">)</span><span class="st">"</span></span>
+<span id="cb27-23"><a href="#cb27-23" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span> <span class="st">"uv: </span><span class="va">$(</span><span class="ex">uv</span> <span class="at">--version</span><span class="va">)</span><span class="st">"</span></span>
+<span id="cb27-24"><a href="#cb27-24" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span></span>
+<span id="cb27-25"><a href="#cb27-25" aria-hidden="true" tabindex="-1"></a><span class="ex">nvidia-smi</span> <span class="at">-L</span></span>
+<span id="cb27-26"><a href="#cb27-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-27"><a href="#cb27-27" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span></span>
+<span id="cb27-28"><a href="#cb27-28" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span> <span class="st">"Syncing uv environment..."</span></span>
+<span id="cb27-29"><a href="#cb27-29" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> sync <span class="at">--python</span> <span class="st">"</span><span class="va">$(</span><span class="fu">which</span> python3<span class="va">)</span><span class="st">"</span></span>
+<span id="cb27-30"><a href="#cb27-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-31"><a href="#cb27-31" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span></span>
+<span id="cb27-32"><a href="#cb27-32" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span> <span class="st">"Starting benchmark..."</span></span>
+<span id="cb27-33"><a href="#cb27-33" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run <span class="at">--python</span> <span class="st">"</span><span class="va">$(</span><span class="fu">which</span> python3<span class="va">)</span><span class="st">"</span> python gpu_demo.py <span class="at">--size</span> 2048 <span class="at">--repeats</span> 3</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>This resulted in the following output:</p>
 <div class="sourceCode" id="cb28"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="ex">Running</span> on host: sh04-01n12.int</span>
 <span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="ex">Python:</span> Python 3.12.1</span>

@@ -831,7 +831,7 @@ window.Quarto = {
 <li><p>A function that will summarize the number of records per year</p></li>
 <li><p>The main function that will take in a query and return a data frame with the number of records per year for the query</p></li>
 </ul>
-<p>We can then get started by creating <code>get_PubMedIDs_for_query</code>. We could use the <code>Biopython.Entrez</code> module to perform this search, but Biopython is a relatively large module that could introduce technical debt. Instead, we will directly retrieve the result using the Entrez API and the built-in <code>requests</code> module. Note that for all of the code shown here I will not include docstrings, but they are available in the code within the repository.</p>
+<p>We can then get started by creating <code>get_PubMedIDs_for_query</code>. We could use the <code>Biopython.Entrez</code> module to perform this search, but Biopython is a relatively large module that could introduce technical debt. Instead, we will directly retrieve the result using the Entrez API and the <code>requests</code> module. Note that for all of the code shown here I will not include docstrings, but they are available in the code within the repository.</p>
 <p>If we are using the TDD approach, we would first want to develop a set of tests to make sure that our function is working correctly. The following tests specify two different outcomes that we might expect. First, we give a query that is known to give a valid result, and test whether it in fact gives such a result:</p>
 <div class="sourceCode" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_get_PubMedIDs_for_query_check_valid(ids):</span>
 <span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>    query <span class="op">=</span> <span class="st">"friston-k AND 'free energy'"</span></span>
@@ -1182,11 +1182,10 @@ window.Quarto = {
 <span id="cb54-10"><a href="#cb54-10" aria-hidden="true" tabindex="-1"></a>    beta <span class="op">=</span> np.linalg.inv(X_transpose_X) <span class="op">@</span> X_transpose_y</span>
 <span id="cb54-11"><a href="#cb54-11" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb54-12"><a href="#cb54-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> beta</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>The linear regression computation requires several things to be true of the input data in order to proceed without error:</p>
+<p>The linear regression computation requires two things to be true of the input data in order to proceed without error:</p>
 <ul>
 <li><p>The data must not contain any infinite or <em>NaN</em> values</p></li>
-<li><p>The input data for X and y must each have at least two unique values</p></li>
-<li><p>The X matrix must be full rank</p></li>
+<li><p>The X matrix must be full rank after the intercept is added</p></li>
 </ul>
 <p>In order to ensure that the input data are valid, we generate a function that validates the inputs, raising an exception if they are invalid, and we include this in our linear regression function:</p>
 <div class="sourceCode" id="cb55"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> _validate_input(X: np.ndarray, y: np.ndarray) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
@@ -1195,23 +1194,21 @@ window.Quarto = {
 <span id="cb55-4"><a href="#cb55-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">"Input data contains infinite values"</span>)</span>
 <span id="cb55-5"><a href="#cb55-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> np.isnan(X).<span class="bu">any</span>() <span class="kw">or</span> np.isnan(y).<span class="bu">any</span>():</span>
 <span id="cb55-6"><a href="#cb55-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">"Input data contains NaN values"</span>)</span>
-<span id="cb55-7"><a href="#cb55-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="bu">len</span>(np.unique(X)) <span class="op">&lt;</span> <span class="dv">2</span> <span class="kw">or</span> <span class="bu">len</span>(np.unique(y)) <span class="op">&lt;</span> <span class="dv">2</span>:</span>
-<span id="cb55-8"><a href="#cb55-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">"Input data must have at least 2 unique values"</span>)</span>
-<span id="cb55-9"><a href="#cb55-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb55-10"><a href="#cb55-10" aria-hidden="true" tabindex="-1"></a>    X_with_intercept <span class="op">=</span> np.c_[np.ones(X.shape[<span class="dv">0</span>]), X]</span>
-<span id="cb55-11"><a href="#cb55-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> np.linalg.matrix_rank(X_with_intercept) <span class="op">&lt;</span> X_with_intercept.shape[<span class="dv">1</span>]:</span>
-<span id="cb55-12"><a href="#cb55-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">"Input data is not full rank"</span>)</span>
-<span id="cb55-13"><a href="#cb55-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb55-14"><a href="#cb55-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb55-15"><a href="#cb55-15" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> linear_regression(</span>
-<span id="cb55-16"><a href="#cb55-16" aria-hidden="true" tabindex="-1"></a>    X: np.ndarray, y: np.ndarray, validate: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span></span>
-<span id="cb55-17"><a href="#cb55-17" aria-hidden="true" tabindex="-1"></a>) <span class="op">-&gt;</span> np.ndarray:</span>
-<span id="cb55-18"><a href="#cb55-18" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Fit ordinary least squares regression, optionally validating inputs."""</span></span>
-<span id="cb55-19"><a href="#cb55-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> validate:</span>
-<span id="cb55-20"><a href="#cb55-20" aria-hidden="true" tabindex="-1"></a>        _validate_input(X, y)</span>
-<span id="cb55-21"><a href="#cb55-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb55-22"><a href="#cb55-22" aria-hidden="true" tabindex="-1"></a>    X <span class="op">=</span> np.c_[np.ones(X.shape[<span class="dv">0</span>]), X]</span>
-<span id="cb55-23"><a href="#cb55-23" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.linalg.inv(X.T <span class="op">@</span> X) <span class="op">@</span> X.T <span class="op">@</span> y</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb55-7"><a href="#cb55-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb55-8"><a href="#cb55-8" aria-hidden="true" tabindex="-1"></a>    X_with_intercept <span class="op">=</span> np.c_[np.ones(X.shape[<span class="dv">0</span>]), X]</span>
+<span id="cb55-9"><a href="#cb55-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> np.linalg.matrix_rank(X_with_intercept) <span class="op">&lt;</span> X_with_intercept.shape[<span class="dv">1</span>]:</span>
+<span id="cb55-10"><a href="#cb55-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">"Input data is not full rank"</span>)</span>
+<span id="cb55-11"><a href="#cb55-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb55-12"><a href="#cb55-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb55-13"><a href="#cb55-13" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> linear_regression(</span>
+<span id="cb55-14"><a href="#cb55-14" aria-hidden="true" tabindex="-1"></a>    X: np.ndarray, y: np.ndarray, validate: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span></span>
+<span id="cb55-15"><a href="#cb55-15" aria-hidden="true" tabindex="-1"></a>) <span class="op">-&gt;</span> np.ndarray:</span>
+<span id="cb55-16"><a href="#cb55-16" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Fit ordinary least squares regression, optionally validating inputs."""</span></span>
+<span id="cb55-17"><a href="#cb55-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> validate:</span>
+<span id="cb55-18"><a href="#cb55-18" aria-hidden="true" tabindex="-1"></a>        _validate_input(X, y)</span>
+<span id="cb55-19"><a href="#cb55-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb55-20"><a href="#cb55-20" aria-hidden="true" tabindex="-1"></a>    X <span class="op">=</span> np.c_[np.ones(X.shape[<span class="dv">0</span>]), X]</span>
+<span id="cb55-21"><a href="#cb55-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.linalg.inv(X.T <span class="op">@</span> X) <span class="op">@</span> X.T <span class="op">@</span> y</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Now we can use the <code>hypothesis</code> module to throw a range of data at this function and see if it fails, using the following test:</p>
 <div class="sourceCode" id="cb56"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a><span class="at">@seed</span>(<span class="dv">42</span>)</span>
 <span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a><span class="at">@settings</span>(database<span class="op">=</span><span class="va">None</span>)</span>
@@ -1241,7 +1238,7 @@ window.Quarto = {
 <span id="cb57-12"><a href="#cb57-12" aria-hidden="true" tabindex="-1"></a><span class="ex">_demos/test_property_based_smoke.py:19:</span> in test_linear_regression_without_validation</span>
 <span id="cb57-13"><a href="#cb57-13" aria-hidden="true" tabindex="-1"></a>    <span class="ex">params</span> = linear_regression<span class="er">(</span><span class="ex">X,</span> y, validate=False<span class="kw">)</span></span>
 <span id="cb57-14"><a href="#cb57-14" aria-hidden="true" tabindex="-1"></a>             <span class="ex">^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^</span></span>
-<span id="cb57-15"><a href="#cb57-15" aria-hidden="true" tabindex="-1"></a><span class="ex">src/bettercode/testing/linear_regression.py:40:</span> in linear_regression</span>
+<span id="cb57-15"><a href="#cb57-15" aria-hidden="true" tabindex="-1"></a><span class="ex">src/bettercode/testing/linear_regression.py:38:</span> in linear_regression</span>
 <span id="cb57-16"><a href="#cb57-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="ex">np.linalg.inv</span><span class="er">(</span><span class="ex">X.T</span> @ X<span class="kw">)</span> <span class="ex">@</span> X.T @ y</span>
 <span id="cb57-17"><a href="#cb57-17" aria-hidden="true" tabindex="-1"></a>           <span class="ex">^^^^^^^^^^^^^^^^^^^^^^</span></span>
 <span id="cb57-18"><a href="#cb57-18" aria-hidden="true" tabindex="-1"></a><span class="ex">.venv/lib/python3.13/site-packages/numpy/linalg/_linalg.py:669:</span> in inv</span>
@@ -1268,53 +1265,61 @@ window.Quarto = {
 <span id="cb57-39"><a href="#cb57-39" aria-hidden="true" tabindex="-1"></a><span class="ex">E</span>           .venv/lib/python3.13/site-packages/numpy/linalg/_linalg.py:163</span>
 <span id="cb57-40"><a href="#cb57-40" aria-hidden="true" tabindex="-1"></a><span class="ex">===========================</span> short test summary info ============================</span>
 <span id="cb57-41"><a href="#cb57-41" aria-hidden="true" tabindex="-1"></a><span class="ex">FAILED</span> _demos/test_property_based_smoke.py::test_linear_regression_without_validation</span>
-<span id="cb57-42"><a href="#cb57-42" aria-hidden="true" tabindex="-1"></a><span class="ex">==============================</span> 1 failed in 1.82s ===============================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb57-42"><a href="#cb57-42" aria-hidden="true" tabindex="-1"></a><span class="ex">==============================</span> 1 failed in 1.90s ===============================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>The test has identified a specific input that will cause the code to fail - namely, when the X variable is all zeros, which leads to an error when trying to invert the singular matrix. We could get the test to pass by causing the function to return <code>None</code> when the matrix is not invertible, but this is not a great practice; we should announce problems loudly by raising an exception, rather than burying them quietly by returning <code>None</code>.</p>
-<p>Now that we have seen how <em>hypothesis</em> can identify errors, let’s develop some tests for the code that we can use to make sure that it works properly. We will first separately test the validator function, making sure that it can detect any of the potential problems that it should be able to detect:</p>
-<div class="sourceCode" id="cb58"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="at">@seed</span>(<span class="dv">42</span>)</span>
-<span id="cb58-2"><a href="#cb58-2" aria-hidden="true" tabindex="-1"></a><span class="at">@settings</span>(database<span class="op">=</span><span class="va">None</span>)</span>
-<span id="cb58-3"><a href="#cb58-3" aria-hidden="true" tabindex="-1"></a><span class="at">@given</span>(</span>
-<span id="cb58-4"><a href="#cb58-4" aria-hidden="true" tabindex="-1"></a>    nps.arrays(</span>
-<span id="cb58-5"><a href="#cb58-5" aria-hidden="true" tabindex="-1"></a>        np.float64, (<span class="dv">10</span>, <span class="dv">1</span>), elements<span class="op">=</span>st.floats(allow_nan<span class="op">=</span><span class="va">True</span>, allow_infinity<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb58-6"><a href="#cb58-6" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb58-7"><a href="#cb58-7" aria-hidden="true" tabindex="-1"></a>    nps.arrays(</span>
-<span id="cb58-8"><a href="#cb58-8" aria-hidden="true" tabindex="-1"></a>        np.float64, (<span class="dv">10</span>,), elements<span class="op">=</span>st.floats(allow_nan<span class="op">=</span><span class="va">True</span>, allow_infinity<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb58-9"><a href="#cb58-9" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb58-10"><a href="#cb58-10" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb58-11"><a href="#cb58-11" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_validate_input(X, y):</span>
-<span id="cb58-12"><a href="#cb58-12" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Tests that our validation function correctly identifies and rejects bad data."""</span></span>
-<span id="cb58-13"><a href="#cb58-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
-<span id="cb58-14"><a href="#cb58-14" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Call the validation function directly</span></span>
-<span id="cb58-15"><a href="#cb58-15" aria-hidden="true" tabindex="-1"></a>        _validate_input(X, y)</span>
-<span id="cb58-16"><a href="#cb58-16" aria-hidden="true" tabindex="-1"></a>        linear_regression(X, y, validate<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb58-17"><a href="#cb58-17" aria-hidden="true" tabindex="-1"></a>        <span class="co"># If it gets here, hypothesis generated valid data and the function ran successfully.</span></span>
-<span id="cb58-18"><a href="#cb58-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">ValueError</span>:</span>
-<span id="cb58-19"><a href="#cb58-19" aria-hidden="true" tabindex="-1"></a>        <span class="co"># If we get here, the data was invalid. The validator correctly</span></span>
-<span id="cb58-20"><a href="#cb58-20" aria-hidden="true" tabindex="-1"></a>        <span class="co"># raised an error. This is also a successful test case.</span></span>
-<span id="cb58-21"><a href="#cb58-21" aria-hidden="true" tabindex="-1"></a>        <span class="cf">pass</span>  <span class="co"># Explicitly show that catching the error is the goal.</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>Note that this doesn’t actually test whether our code actually gives the right answer, only that it runs without error and catches the appropriate problem cases, ensuring that any data passing the validator can run without error on the linear regression function. When a reference implementation exists for a function (as it does in the case of linear regression), then we can compare our results to the results from the reference. Here we will compare to the outputs from the from the linear regression function from the <em>scipy</em> module. Using this, we can check the randomly generated input to see whether it should raise an exception, and otherwise compare the results of our function to the <em>scipy</em> function:</p>
-<div class="sourceCode" id="cb59"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Test 2: Test the algorithm's correctness, assuming valid input</span></span>
-<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a><span class="at">@seed</span>(<span class="dv">42</span>)</span>
-<span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a><span class="at">@settings</span>(database<span class="op">=</span><span class="va">None</span>)</span>
-<span id="cb59-4"><a href="#cb59-4" aria-hidden="true" tabindex="-1"></a><span class="at">@given</span>(</span>
-<span id="cb59-5"><a href="#cb59-5" aria-hidden="true" tabindex="-1"></a>    nps.arrays(np.float64, (<span class="dv">10</span>, <span class="dv">1</span>), elements<span class="op">=</span>st.floats(<span class="op">-</span><span class="fl">1e6</span>, <span class="fl">1e6</span>)),</span>
-<span id="cb59-6"><a href="#cb59-6" aria-hidden="true" tabindex="-1"></a>    nps.arrays(np.float64, (<span class="dv">10</span>,), elements<span class="op">=</span>st.floats(<span class="op">-</span><span class="fl">1e6</span>, <span class="fl">1e6</span>)),</span>
-<span id="cb59-7"><a href="#cb59-7" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb59-8"><a href="#cb59-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_linear_regression_correctness(X, y):</span>
-<span id="cb59-9"><a href="#cb59-9" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Tests that our algorithm matches a reference implementation (scipy)."""</span></span>
-<span id="cb59-10"><a href="#cb59-10" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Use `hypothesis.assume` to filter out any edge cases the validator would catch.</span></span>
-<span id="cb59-11"><a href="#cb59-11" aria-hidden="true" tabindex="-1"></a>    <span class="co"># This tells hypothesis: "If this data is bad, just discard it and try another."</span></span>
-<span id="cb59-12"><a href="#cb59-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
-<span id="cb59-13"><a href="#cb59-13" aria-hidden="true" tabindex="-1"></a>        _validate_input(X, y)</span>
-<span id="cb59-14"><a href="#cb59-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">ValueError</span>:</span>
-<span id="cb59-15"><a href="#cb59-15" aria-hidden="true" tabindex="-1"></a>        assume(<span class="va">False</span>)  <span class="co"># Prunes this example from the test run</span></span>
-<span id="cb59-16"><a href="#cb59-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb59-17"><a href="#cb59-17" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Now we can safely test the math against a reference implementation (scipy),</span></span>
-<span id="cb59-18"><a href="#cb59-18" aria-hidden="true" tabindex="-1"></a>    <span class="co"># knowing the input is valid.</span></span>
-<span id="cb59-19"><a href="#cb59-19" aria-hidden="true" tabindex="-1"></a>    params <span class="op">=</span> linear_regression(X, y)</span>
-<span id="cb59-20"><a href="#cb59-20" aria-hidden="true" tabindex="-1"></a>    lr_result <span class="op">=</span> linregress(X.flatten(), y.flatten())</span>
-<span id="cb59-21"><a href="#cb59-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb59-22"><a href="#cb59-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> np.allclose(params, [lr_result.intercept, lr_result.slope], rtol<span class="op">=</span><span class="fl">1e-4</span>, atol<span class="op">=</span><span class="fl">1e-6</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Now that we have seen how <em>hypothesis</em> can identify specific errors, let’s develop some tests for the code that we can use to make sure that it works properly. We will first separately test the validator function, making sure that it can detect any of the potential problems that it should be able to detect:</p>
+<div class="sourceCode" id="cb58"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Test 1: Test the validation logic in isolation</span></span>
+<span id="cb58-2"><a href="#cb58-2" aria-hidden="true" tabindex="-1"></a><span class="at">@pytest.mark.parametrize</span>(</span>
+<span id="cb58-3"><a href="#cb58-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"X, y"</span>,</span>
+<span id="cb58-4"><a href="#cb58-4" aria-hidden="true" tabindex="-1"></a>    [</span>
+<span id="cb58-5"><a href="#cb58-5" aria-hidden="true" tabindex="-1"></a>        ([[<span class="dv">0</span>], [<span class="dv">1</span>], [<span class="dv">2</span>]], [<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">2</span>]),</span>
+<span id="cb58-6"><a href="#cb58-6" aria-hidden="true" tabindex="-1"></a>        ([[<span class="dv">0</span>], [<span class="dv">1</span>], [<span class="dv">2</span>]], [<span class="dv">4</span>, <span class="dv">4</span>, <span class="dv">4</span>]),  <span class="co"># Constant y is valid</span></span>
+<span id="cb58-7"><a href="#cb58-7" aria-hidden="true" tabindex="-1"></a>    ],</span>
+<span id="cb58-8"><a href="#cb58-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb58-9"><a href="#cb58-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_validator_accepts_valid_data(X, y):</span>
+<span id="cb58-10"><a href="#cb58-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Accept finite data with a full-rank design, including constant responses."""</span></span>
+<span id="cb58-11"><a href="#cb58-11" aria-hidden="true" tabindex="-1"></a>    _validate_input(np.array(X, dtype<span class="op">=</span><span class="bu">float</span>), np.array(y, dtype<span class="op">=</span><span class="bu">float</span>))</span>
+<span id="cb58-12"><a href="#cb58-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb58-13"><a href="#cb58-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb58-14"><a href="#cb58-14" aria-hidden="true" tabindex="-1"></a><span class="at">@pytest.mark.parametrize</span>(</span>
+<span id="cb58-15"><a href="#cb58-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">"X, y"</span>,</span>
+<span id="cb58-16"><a href="#cb58-16" aria-hidden="true" tabindex="-1"></a>    [</span>
+<span id="cb58-17"><a href="#cb58-17" aria-hidden="true" tabindex="-1"></a>        ([[<span class="dv">0</span>], [np.nan], [<span class="dv">2</span>]], [<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">2</span>]),</span>
+<span id="cb58-18"><a href="#cb58-18" aria-hidden="true" tabindex="-1"></a>        ([[<span class="dv">0</span>], [np.inf], [<span class="dv">2</span>]], [<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">2</span>]),</span>
+<span id="cb58-19"><a href="#cb58-19" aria-hidden="true" tabindex="-1"></a>        ([[<span class="dv">0</span>], [<span class="op">-</span>np.inf], [<span class="dv">2</span>]], [<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">2</span>]),</span>
+<span id="cb58-20"><a href="#cb58-20" aria-hidden="true" tabindex="-1"></a>        ([[<span class="dv">0</span>], [<span class="dv">1</span>], [<span class="dv">2</span>]], [<span class="dv">0</span>, np.nan, <span class="dv">2</span>]),</span>
+<span id="cb58-21"><a href="#cb58-21" aria-hidden="true" tabindex="-1"></a>        ([[<span class="dv">0</span>], [<span class="dv">1</span>], [<span class="dv">2</span>]], [<span class="dv">0</span>, np.inf, <span class="dv">2</span>]),</span>
+<span id="cb58-22"><a href="#cb58-22" aria-hidden="true" tabindex="-1"></a>        ([[<span class="dv">0</span>], [<span class="dv">1</span>], [<span class="dv">2</span>]], [<span class="dv">0</span>, <span class="op">-</span>np.inf, <span class="dv">2</span>]),</span>
+<span id="cb58-23"><a href="#cb58-23" aria-hidden="true" tabindex="-1"></a>        ([[<span class="dv">1</span>], [<span class="dv">1</span>], [<span class="dv">1</span>]], [<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">2</span>]),  <span class="co"># Singular with intercept</span></span>
+<span id="cb58-24"><a href="#cb58-24" aria-hidden="true" tabindex="-1"></a>        ([[<span class="dv">0</span>, <span class="dv">0</span>], [<span class="dv">1</span>, <span class="dv">2</span>], [<span class="dv">2</span>, <span class="dv">4</span>]], [<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">2</span>]),  <span class="co"># Dependent predictors</span></span>
+<span id="cb58-25"><a href="#cb58-25" aria-hidden="true" tabindex="-1"></a>    ],</span>
+<span id="cb58-26"><a href="#cb58-26" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb58-27"><a href="#cb58-27" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_validator_rejects_invalid_data(X, y):</span>
+<span id="cb58-28"><a href="#cb58-28" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Reject non-finite data and rank-deficient designs."""</span></span>
+<span id="cb58-29"><a href="#cb58-29" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> pytest.raises(<span class="pp">ValueError</span>):</span>
+<span id="cb58-30"><a href="#cb58-30" aria-hidden="true" tabindex="-1"></a>        _validate_input(np.array(X, dtype<span class="op">=</span><span class="bu">float</span>), np.array(y, dtype<span class="op">=</span><span class="bu">float</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Note that these tests only check whether the function accepts the specified valid inputs and raises an exception for the specified invalid inputs; it does not actually check whether the results are correct. When a reference implementation exists for a function (as it does in the case of linear regression), we can compare our results to the results from the reference. Here we will compare to the outputs from the from the linear regression function from the <em>scipy</em> module. Using this, we can check the randomly generated input to see whether it should raise an exception, and otherwise compare the results of our function to the <em>scipy</em> function:</p>
+<div class="sourceCode" id="cb59"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="at">@seed</span>(<span class="dv">42</span>)</span>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a><span class="at">@settings</span>(database<span class="op">=</span><span class="va">None</span>)</span>
+<span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a><span class="at">@given</span>(</span>
+<span id="cb59-4"><a href="#cb59-4" aria-hidden="true" tabindex="-1"></a>    nps.arrays(np.float64, (<span class="dv">10</span>, <span class="dv">1</span>), elements<span class="op">=</span>st.floats(<span class="op">-</span><span class="fl">1e6</span>, <span class="fl">1e6</span>)),</span>
+<span id="cb59-5"><a href="#cb59-5" aria-hidden="true" tabindex="-1"></a>    nps.arrays(np.float64, (<span class="dv">10</span>,), elements<span class="op">=</span>st.floats(<span class="op">-</span><span class="fl">1e6</span>, <span class="fl">1e6</span>)),</span>
+<span id="cb59-6"><a href="#cb59-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb59-7"><a href="#cb59-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_linear_regression_correctness(X, y):</span>
+<span id="cb59-8"><a href="#cb59-8" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Tests that our algorithm matches a reference implementation (scipy)."""</span></span>
+<span id="cb59-9"><a href="#cb59-9" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Use `hypothesis.assume` to filter out any edge cases the validator would catch.</span></span>
+<span id="cb59-10"><a href="#cb59-10" aria-hidden="true" tabindex="-1"></a>    <span class="co"># This tells hypothesis: "If this data is bad, just discard it and try another."</span></span>
+<span id="cb59-11"><a href="#cb59-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb59-12"><a href="#cb59-12" aria-hidden="true" tabindex="-1"></a>        _validate_input(X, y)</span>
+<span id="cb59-13"><a href="#cb59-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">ValueError</span>:</span>
+<span id="cb59-14"><a href="#cb59-14" aria-hidden="true" tabindex="-1"></a>        assume(<span class="va">False</span>)  <span class="co"># Prunes this example from the test run</span></span>
+<span id="cb59-15"><a href="#cb59-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb59-16"><a href="#cb59-16" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Now we can safely test the math against a reference implementation (scipy),</span></span>
+<span id="cb59-17"><a href="#cb59-17" aria-hidden="true" tabindex="-1"></a>    <span class="co"># knowing the input is valid.</span></span>
+<span id="cb59-18"><a href="#cb59-18" aria-hidden="true" tabindex="-1"></a>    params <span class="op">=</span> linear_regression(X, y)</span>
+<span id="cb59-19"><a href="#cb59-19" aria-hidden="true" tabindex="-1"></a>    lr_result <span class="op">=</span> linregress(X.flatten(), y.flatten())</span>
+<span id="cb59-20"><a href="#cb59-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb59-21"><a href="#cb59-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> np.allclose(params, [lr_result.intercept, lr_result.slope], rtol<span class="op">=</span><span class="fl">1e-4</span>, atol<span class="op">=</span><span class="fl">1e-6</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>This test passes, showing that our function closely matches the scipy reference implementation. Note that I restricted the range of the values generated by the test to <code>[-1e6, 1e6]</code>; when the test values were allowed to vary across the full range of 64-bit floating point values (+/- 1.79e+308), there were minute differences in the parameter estimates between the two functions that nonetheless exceeded the tolerance limits of <code>np.allclose()</code>. I decided to restrict the test values to a range that is within the usual range of input data; if one were planning to work with very small or very large numbers, they would want to possibly test the input over a wider range and understand the nature and magnitude of differences in results between the methods.</p>
 </section>
 <section id="automated-testing-and-continuous-integration" class="level2" data-number="4.13">
@@ -1347,22 +1352,18 @@ window.Quarto = {
 <p>The <code>runs-on</code> argument tells the workflow runner which virtual machine to use to run the workflows; in this case, we will use the default which is the latest release of Ubuntu Linux. We also tell it which versions of Python we want to test the code on, updating it to test on all current versions that are compatible with the package requirements (Python <span class="math inline">\(\geq\)</span> 3.12); this should be updated to the Python versions in common use at time of testing.</p>
 <p>We then specify the actual steps in the workflow. The first steps set up the workflow runner so that it can check out the repository, and set up the Python installation. Since this project uses <code>uv</code> to manage packages, we will use the recommended setup code from the uv documentation for multiple Python versions:</p>
 <div class="sourceCode" id="cb62"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">steps</span><span class="kw">:</span></span>
-<span id="cb62-2"><a href="#cb62-2" aria-hidden="true" tabindex="-1"></a><span class="at">     </span><span class="kw">-</span><span class="at"> </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> actions/checkout@v4</span></span>
+<span id="cb62-2"><a href="#cb62-2" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> actions/checkout@v4</span></span>
 <span id="cb62-3"><a href="#cb62-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb62-4"><a href="#cb62-4" aria-hidden="true" tabindex="-1"></a><span class="at">     </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> Install uv and set the python version</span></span>
+<span id="cb62-4"><a href="#cb62-4" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> Install uv and set the Python version</span></span>
 <span id="cb62-5"><a href="#cb62-5" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> astral-sh/setup-uv@v6</span></span>
 <span id="cb62-6"><a href="#cb62-6" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">with</span><span class="kw">:</span></span>
 <span id="cb62-7"><a href="#cb62-7" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">python-version</span><span class="kw">:</span><span class="at"> ${{ matrix.python-version }}</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>This installs uv with the appropriate Python version. We can then install the project using <code>uv sync</code>, pip install the package within the <code>uv</code> environment, and run the tests:</p>
 <div class="sourceCode" id="cb63"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> Install the project</span></span>
-<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">run</span><span class="kw">:</span><span class="at"> uv sync --locked --all -extras --dev</span></span>
+<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">run</span><span class="kw">:</span><span class="at"> uv sync --locked --all-extras --dev</span></span>
 <span id="cb63-3"><a href="#cb63-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb63-4"><a href="#cb63-4" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> pip install the package</span></span>
-<span id="cb63-5"><a href="#cb63-5" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">run</span><span class="kw">:</span><span class="at"> uv pip install .</span></span>
-<span id="cb63-6"><a href="#cb63-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb63-7"><a href="#cb63-7" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> Run tests</span></span>
-<span id="cb63-8"><a href="#cb63-8" aria-hidden="true" tabindex="-1"></a><span class="co">        # For example, using *pytest*</span></span>
-<span id="cb63-9"><a href="#cb63-9" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">run</span><span class="kw">:</span><span class="at"> uv run pytest tests</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb63-4"><a href="#cb63-4" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> Run tests</span></span>
+<span id="cb63-5"><a href="#cb63-5" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">run</span><span class="kw">:</span><span class="at"> uv run --locked pytest tests</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>When we commit and push this workflow file, it is automatically run by Github Actions.</p>
 </section>
 </section>

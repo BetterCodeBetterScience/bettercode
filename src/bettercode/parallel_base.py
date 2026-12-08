@@ -7,6 +7,7 @@ parallel processing simulations.
 
 import multiprocessing as mp
 import time
+import os
 
 # moving docstring out of function for direct read into latex
 # """Calculate the escape time of a single point in the Mandelbrot set.
@@ -142,7 +143,7 @@ def make_row_chunks(grid_size: tuple[int, int, int], n_chunks: int) -> list[tupl
 # grid_size : tuple[int, int, int]
 #     Tuple of (width, height, max_iter)
 # ncores : int or None, default=None
-#     Number of cores to use. If None, uses cpu_count - 1
+#     Number of cores to use. If None, uses cpu count - 1
 # chunking_factor : int, default=1
 #     Multiplier for number of chunks (n_chunks = chunking_factor * ncores)
 
@@ -154,20 +155,22 @@ def make_row_chunks(grid_size: tuple[int, int, int], n_chunks: int) -> list[tupl
 
 
 def run_parallel(
-    grid_size: tuple[int, int, int], ncores: int | None = None, chunking_factor: int = 1
+    grid_size: tuple[int, int, int],
+    nworkers: int | None = None,
+    chunking_factor: int = 1,
 ) -> tuple[int, float, int]:
     height = grid_size[1]
 
-    if ncores is not None:
-        n_cores = ncores
+    if nworkers is not None:
+        n_workers = nworkers
     else:
-        n_cores = max(1, mp.cpu_count() - 1)
+        n_workers = max(1, os.process_cpu_count() - 1)
 
-    n_chunks = get_n_chunks(height, n_cores, chunking_factor)
+    n_chunks = get_n_chunks(height, n_workers, chunking_factor)
     chunks = make_row_chunks(grid_size, n_chunks)
 
     start_time = time.time()
-    with mp.Pool(processes=n_cores) as pool:
+    with mp.Pool(processes=n_workers) as pool:
         # chunksize=1 schedules each row chunk as its own task, so that
         # Pool.map does not add a second layer of batching
         results = pool.map(compute_mandelbrot_rows, chunks, chunksize=1)
@@ -176,4 +179,4 @@ def run_parallel(
     # Sum results from all chunks
     total_result = sum(results)
 
-    return total_result, elapsed_time, n_cores
+    return total_result, elapsed_time, n_workers
