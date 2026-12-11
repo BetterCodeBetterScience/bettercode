@@ -10,11 +10,17 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import os
 import re
 import shlex
 import subprocess
 import sys
 from pathlib import Path
+
+# Target terminal width for captured command output (e.g., pytest banners and
+# coverage tables). Fits cleanly within the ~75-char width of \small shell
+# listings in the book layout without wrapping.
+TERMINAL_COLUMNS = 72
 
 # Allow imports of sibling modules whether invoked as a script or via -m
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -47,9 +53,11 @@ def _run_entry(entry: ManifestEntry) -> str:
     else:
         cmd = list(entry.command)  # type: ignore[arg-type]
 
+    env = {**os.environ, "COLUMNS": str(TERMINAL_COLUMNS)}
     proc = subprocess.run(
         cmd,
         cwd=entry.cwd,
+        env=env,
         capture_output=True,
         text=True,
     )

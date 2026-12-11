@@ -288,3 +288,28 @@ def test_verify_still_fails_on_substantive_drift_with_timings(tmp_repo):
     assert result.returncode != 0
     output = result.stdout + result.stderr
     assert "DRIFT" in output
+
+
+def test_build_sets_narrow_columns_for_pytest(tmp_repo):
+    """Subprocesses run with COLUMNS=TERMINAL_COLUMNS so pytest banners don't wrap."""
+    test_file = tmp_repo / "test_width.py"
+    test_file.write_text("def test_ok():\n    assert True\n")
+    manifest = tmp_repo / "latex" / "manifests" / "testing.yaml"
+    manifest.write_text(
+        "chapter: testing\n"
+        "outputs:\n"
+        "  - id: pytest_width\n"
+        "    description: verify pytest respects TERMINAL_COLUMNS\n"
+        '    command: ["python", "-m", "pytest", "--no-header", "test_width.py"]\n'
+        '    output_file: "latex/generated/testing/pytest_width.txt"\n'
+        "    expected_exit_code: 0\n"
+        "    normalize: []\n"
+    )
+    result = _run_cli(["build", "testing"], cwd=tmp_repo)
+    assert result.returncode == 0, result.stderr
+    lines = (
+        tmp_repo / "latex" / "generated" / "testing" / "pytest_width.txt"
+    ).read_text().splitlines()
+    banner_lines = [ln for ln in lines if ln.startswith("====")]
+    assert banner_lines
+    assert all(len(ln) == build_listings.TERMINAL_COLUMNS for ln in banner_lines)
