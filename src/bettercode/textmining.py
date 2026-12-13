@@ -26,8 +26,8 @@ BASE_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
 # create a function that will search the database for a given query and return a list of pubmed IDs
 # the follow code was written by Copilot
 def get_PubmedIDs_for_query(
-    query: str, retmax: int = 10000, esearch_url: str = None
-) -> list:
+    query: str, retmax: int = 10000, esearch_url: str | None = None
+) -> list[str]:
     """
     Search database for a given query and return a list of IDs.
     :param query: str, the query to search for
@@ -46,7 +46,7 @@ def get_PubmedIDs_for_query(
     return get_idlist_from_response(response)
 
 
-def format_pubmed_query_params(query: str, retmax: int = 10000) -> str:
+def format_pubmed_query_params(query: str, retmax: int = 10000) -> dict:
     """
     Format a query for use with the pubmed api.
     :param query: str, the query to format
@@ -57,10 +57,11 @@ def format_pubmed_query_params(query: str, retmax: int = 10000) -> str:
     return {"db": "pubmed", "term": query, "retmode": "json", "retmax": retmax}
 
 
-def get_idlist_from_response(response: requests.Response) -> list:
+def get_idlist_from_response(response: requests.Response) -> list[str]:
     if response.status_code == 200:
         # extract the pubmed IDs from the response
-        ids = response.json()["esearchresult"]["idlist"]
+        result = response.json()["esearchresult"]
+        ids = result["idlist"]
         total = int(result["count"])
         if len(ids) < total:
             raise ValueError(
@@ -72,7 +73,7 @@ def get_idlist_from_response(response: requests.Response) -> list:
 
 
 # given a pubmed ID, retrieve the record using the pubmed api via requests
-def get_record_from_PubmedID(pmid: str, esummary_url: str = None) -> dict:
+def get_record_from_PubmedID(pmid: str, esummary_url: str | None = None) -> dict:
     """
     Retrieve the record for a given pubmed ID.
     :param pmid: str, the pubmed ID to retrieve
@@ -97,7 +98,7 @@ def get_record_from_PubmedID(pmid: str, esummary_url: str = None) -> dict:
     return result_json["result"][pmid]
 
 
-def parse_year_from_Pubmed_record(pubmed_record: dict) -> int:
+def parse_year_from_Pubmed_record(pubmed_record: dict) -> int | None:
     """
     Parse the year from a pubmed record.
     :param pubmed_record: dict, the pubmed record to parse
