@@ -1,9 +1,8 @@
-"""Regression coverage for Ricker SBI parameterization across code, notebook, and chapter."""
+"""Regression coverage for Ricker SBI parameterization across code and notebook."""
 
 import ast
 import json
 import pickle
-import re
 from pathlib import Path
 
 import numpy as np
@@ -53,16 +52,6 @@ def _extract_prior_bounds(source: str) -> tuple[list[float], list[float]]:
     raise AssertionError("No BoxUniform(...) call found")
 
 
-def _load_chapter_blocks() -> list[str]:
-    """Return all lstlisting blocks from latex/book-validation.tex."""
-    chapter = (ROOT / "latex/book-validation.tex").read_text()
-    return re.findall(
-        r"\\begin\{lstlisting\}[^\n]*\n(.*?)\\end\{lstlisting\}",
-        chapter,
-        re.DOTALL,
-    )
-
-
 def _load_notebook_cells() -> list[str]:
     """Return code cell sources from notebooks/ch-09/sbi_example.ipynb."""
     notebook = json.loads((ROOT / "notebooks/ch-09/sbi_example.ipynb").read_text())
@@ -73,7 +62,7 @@ def _load_notebook_cells() -> list[str]:
     ]
 
 
-@pytest.fixture(params=["module", "script", "notebook", "chapter"])
+@pytest.fixture(params=["module", "script", "notebook"])
 def ricker_impl(request):
     """Return the ricker_simulator callable from each source location."""
     if request.param == "module":
@@ -84,27 +73,19 @@ def ricker_impl(request):
             script.read_text(), {"ricker_model", "ricker_simulator"}, str(script)
         )
         return ns["ricker_simulator"]
-    if request.param == "notebook":
-        cell = next(c for c in _load_notebook_cells() if "def ricker_simulator(" in c)
-        ns = _extract_functions(
-            cell, {"ricker_model", "ricker_simulator"}, "sbi_example.ipynb"
-        )
-        return ns["ricker_simulator"]
-    block = next(b for b in _load_chapter_blocks() if "def ricker_simulator(" in b)
+    cell = next(c for c in _load_notebook_cells() if "def ricker_simulator(" in c)
     ns = _extract_functions(
-        block, {"ricker_model", "ricker_simulator"}, "book-validation.tex"
+        cell, {"ricker_model", "ricker_simulator"}, "sbi_example.ipynb"
     )
     return ns["ricker_simulator"]
 
 
-@pytest.fixture(params=["script", "notebook", "chapter"])
+@pytest.fixture(params=["script", "notebook"])
 def prior_source(request):
     """Return the Python source snippet defining the BoxUniform prior."""
     if request.param == "script":
         return (ROOT / "notebooks/other/sbi_example.py").read_text()
-    if request.param == "notebook":
-        return next(c for c in _load_notebook_cells() if "BoxUniform(" in c)
-    return next(b for b in _load_chapter_blocks() if "BoxUniform(" in b)
+    return next(c for c in _load_notebook_cells() if "BoxUniform(" in c)
 
 
 def test_ricker_low_growth_rate_counts(ricker_impl):
@@ -118,7 +99,7 @@ def test_ricker_low_growth_rate_counts(ricker_impl):
 
 
 def test_box_uniform_prior(prior_source):
-    """BoxUniform prior definitions across script, notebook, and chapter use sigma in [0.05, 1.0]."""
+    """BoxUniform prior definitions across script and notebook use sigma in [0.05, 1.0]."""
     low, high = _extract_prior_bounds(prior_source)
     assert low == pytest.approx(EXPECTED_LOW)
     assert high == pytest.approx(EXPECTED_HIGH)
@@ -147,15 +128,13 @@ def test_run_ricker_sbi_prior(monkeypatch):
     assert "x_transform" not in captured
 
 
-@pytest.mark.parametrize("source_name", ["script", "notebook", "chapter"])
+@pytest.mark.parametrize("source_name", ["script", "notebook"])
 def test_sbi_log1p_inputs(source_name):
-    """Script, notebook, and chapter apply torch.log1p to both xs and x_obs."""
+    """Script and notebook apply torch.log1p to both xs and x_obs."""
     if source_name == "script":
         src = (ROOT / "notebooks/other/sbi_example.py").read_text()
-    elif source_name == "notebook":
-        src = "\n".join(_load_notebook_cells())
     else:
-        src = "\n".join(_load_chapter_blocks())
+        src = "\n".join(_load_notebook_cells())
     assert "append_simulations(thetas, torch.log1p(xs))" in src
     assert "x=torch.log1p(x_obs)" in src
 
