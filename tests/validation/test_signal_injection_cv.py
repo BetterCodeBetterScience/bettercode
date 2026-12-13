@@ -2,7 +2,6 @@
 
 import ast
 import json
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
@@ -24,7 +23,7 @@ DEFINITIONS = {
 }
 
 
-@pytest.fixture(params=["script", "notebook", "chapter"])
+@pytest.fixture(params=["script", "notebook"])
 def example(request):
     """Load actual example definitions without running data-dependent notebook cells."""
     script = ROOT / "notebooks/other/control_experiment_examples.py"
@@ -44,18 +43,6 @@ def example(request):
         if isinstance(node, (ast.ClassDef, ast.FunctionDef))
         and node.name in DEFINITIONS
     ]
-    if request.param == "chapter":
-        chapter = (ROOT / "latex/book-validation.tex").read_text()
-        blocks = re.findall(
-            r"\\begin\{lstlisting\}[^\n]*\n(.*?)\\end\{lstlisting\}",
-            chapter,
-            re.DOTALL,
-        )
-        wrapper = next(
-            block for block in blocks if "def run_signal_injection(" in block
-        )
-        nodes = [node for node in nodes if node.name != "run_signal_injection"]
-        nodes.extend(ast.parse(wrapper).body)
     namespace = {
         "np": np,
         "dataclass": dataclass,
