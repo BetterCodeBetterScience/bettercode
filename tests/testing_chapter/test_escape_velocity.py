@@ -20,7 +20,11 @@ def test_escape_velocity():
 
 def test_escape_velocity_negative():
     """
-    Make sure the function raises ValueError for negative mass or radius.
+    Make sure the function raises ValueError for non-positive mass or radius.
     """
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="positive"):
         escape_velocity_safe(-5.972e24, 6.371e6)
+    with pytest.raises(ValueError, match="positive"):
+        escape_velocity_safe(-5.972e24, -6.371e6)
+    with pytest.raises(ValueError, match="positive"):
+        escape_velocity_safe(0, 6.371e6)

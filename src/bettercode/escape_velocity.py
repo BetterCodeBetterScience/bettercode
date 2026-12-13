@@ -11,9 +11,6 @@ def escape_velocity(mass: float, radius: float, G: float = 6.67430e-11) -> float
 
     Returns:
         Escape velocity in m/s.
-
-    Raises:
-        ValueError: If mass or radius is not positive.
     """
     return math.sqrt(2 * G * mass / radius)
 
