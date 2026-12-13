@@ -6,14 +6,14 @@ import time
 
 
 class LCG:
-    """Linear Congruential Generator matching Rust implementation (glibc parameters)."""
+    """Shared 64-bit Linear Congruential Generator matching the Rust implementation."""
     
     def __init__(self, seed: int):
         self.state = seed
         
     def random(self) -> float:
         """Generate a random float in [0, 1) using LCG algorithm."""
-        # LCG parameters (same as glibc and Rust implementation)
+        # Shared 64-bit LCG update matching the Rust implementation
         self.state = (self.state * 1103515245 + 12345) & 0xFFFFFFFFFFFFFFFF
         # Convert to float in [0, 1) - shift right 16 bits and divide by 2^48
         return (self.state >> 16) / (1 << 48)

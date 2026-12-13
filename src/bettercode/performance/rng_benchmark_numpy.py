@@ -7,13 +7,13 @@ import numpy as np
 
 
 def sum_of_squares(n: int, seed: int) -> float:
-    x = np.random.random(n)
-    return np.dot(x, x)
+    rng = np.random.default_rng(seed)
+    x = rng.random(n)
+    return float(np.dot(x, x))
 
 
 def main():
     seed = int(sys.argv[1]) if len(sys.argv) > 1 else 42
-    np.random.seed(seed)
     n = 1_000_000
     iterations = 100
 

@@ -106,7 +106,7 @@ def ricker_simulator(
     params: torch.Tensor,
     t: Optional[torch.Tensor] = None,
     n_time_steps: int = 250,
-    starting_n: float = 100,
+    starting_n: float = 1.0,
     device: Optional[torch.device] = None,
 ) -> torch.Tensor:
     """
@@ -277,12 +277,10 @@ def generate_training_data(
         print(f'Generating {n_simulations} simulations for training...')
         print(f'Using device: {device}')
 
-    thetas = prior.sample((n_simulations,)).to(device)
-    # Pass device to simulator if it's ricker_simulator
-    if hasattr(simulator, '__name__') and simulator.__name__ == 'ricker_simulator':
-        xs = torch.stack([simulator(theta, device=device) for theta in thetas])
-    else:
-        xs = torch.stack([simulator(theta) for theta in thetas]).to(device)
+    thetas = prior.sample((n_simulations,))
+    thetas_cpu = thetas.cpu()
+    xs = torch.stack([simulator(theta) for theta in thetas_cpu]).to(device)
+    thetas = thetas.to(device)
 
     if verbose:
         print(f'Training data shape: {xs.shape}')
@@ -379,13 +377,13 @@ def train_npe(
     density_estimator = posterior_nn(
         model='maf',
         embedding_net=embedding_net,
+        z_score_theta='none',
         z_score_x='none',
-        z_score_y='none',
     )
 
     # Create NPE inference object
     inference = NPE(
-        prior=prior, density_estimator=density_estimator, device=device
+        prior=prior, density_estimator=density_estimator, device=str(device)
     )
 
     if verbose:
@@ -539,6 +537,7 @@ def run_sbi_timeseries(
     device: Optional[torch.device] = None,
     random_seed: int = 42,
     verbose: bool = False,
+    x_transform: Optional[Callable[[torch.Tensor], torch.Tensor]] = None,
     **embedding_kwargs,
 ) -> Dict[str, Any]:
     """
@@ -626,6 +625,10 @@ def run_sbi_timeseries(
         )
         print(f'Observation shape: {x_obs.shape}')
 
+    # Apply optional input transform before embedding/inference
+    xs_model = x_transform(xs) if x_transform is not None else xs
+    x_obs_model = x_transform(x_obs) if x_transform is not None else x_obs
+
     # Build embedding network
     embedding_net = build_embedding_network(
         embedding_type=embedding_type,
@@ -638,7 +641,7 @@ def run_sbi_timeseries(
     inference, posterior = train_npe(
         prior=prior,
         thetas=thetas,
-        xs=xs,
+        xs=xs_model,
         embedding_net=embedding_net,
         device=device,
         training_batch_size=training_batch_size,
@@ -650,7 +653,7 @@ def run_sbi_timeseries(
     posterior_samples = sample_posterior(
         inference=inference,
         posterior=posterior,
-        x_obs=x_obs,
+        x_obs=x_obs_model,
         n_samples=n_posterior_samples,
         verbose=verbose,
     )
@@ -691,7 +694,7 @@ def run_ricker_sbi(
     n_posterior_samples: int = 5000,
     embedding_type: str = 'cnn',
     n_time_steps: int = 250,
-    starting_n: float = 100,
+    starting_n: float = 1.0,
     device: Optional[torch.device] = None,
     verbose: bool = False,
     **kwargs,
@@ -736,8 +739,8 @@ def run_ricker_sbi(
 
     # Define prior bounds
     prior_bounds = (
-        torch.tensor([1.0, 0.1, 1.0]),
-        torch.tensor([100.0, 5.0, 50.0]),
+        torch.tensor([1.0, 0.05, 1.0]),
+        torch.tensor([100.0, 1.0, 50.0]),
     )
 
     param_names = [
@@ -745,6 +748,8 @@ def run_ricker_sbi(
         'sigma (growth noise)',
         'phi (sampling noise)',
     ]
+
+    kwargs.setdefault('x_transform', torch.log1p)
 
     return run_sbi_timeseries(
         simulator=simulator,

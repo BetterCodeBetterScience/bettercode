@@ -4,8 +4,7 @@ use std::env;
 use std::hint::black_box;
 use std::time::Instant;
 
-/// Simple RNG matching Python's random (Mersenne Twister would be complex, 
-/// so we use an LCG that produces similar statistical properties)
+/// Shared 64-bit LCG matching the Python implementation
 struct Rng {
     state: u64,
 }
@@ -16,7 +15,7 @@ impl Rng {
     }
 
     fn random(&mut self) -> f64 {
-        // LCG parameters (same as glibc)
+        // Shared 64-bit LCG update matching the Python implementation
         // the wrapping operations ensure we don't overflow
         self.state = self.state.wrapping_mul(1103515245).wrapping_add(12345);
         // Convert to float in [0, 1)

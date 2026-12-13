@@ -169,8 +169,7 @@ def ricker_model(N, r, sigma=0.3, phi=10):
     return N_next, y_next
 
 
-def ricker_simulator(params: torch.Tensor, t=None, n_time_steps=250, starting_n=100):
-    # 
+def ricker_simulator(params: torch.Tensor, t=None, n_time_steps=250, starting_n=1.0):
     r = params[0].cpu().numpy()  # intrinsic growth rate
     sigma = params[1].cpu().numpy()  # growth rate variability
     phi = params[2].cpu().numpy()      # measurement error term
@@ -178,7 +177,7 @@ def ricker_simulator(params: torch.Tensor, t=None, n_time_steps=250, starting_n=
     if t is None:
         t = torch.linspace(0, 1, n_time_steps)
 
-    # use a random proportion of carrying capacity as initial population size
+    # initial population size (scaled to carrying capacity)
     N = starting_n 
     timeseries = []
     for t in range(n_time_steps):
@@ -229,11 +228,11 @@ print("Simulator test complete!")
 # %%
 # Define prior distributions based on parameter ranges
 # r (intrinsic growth rate): [1, 100]
-# sigma (growth rate variability): [0.1, 5]
+# sigma (growth rate variability): [0.05, 1.0]
 # phi (measurement error term): [1, 50]
 prior = BoxUniform(
-    low=torch.tensor([1, 0.1, 1], device=device),
-    high=torch.tensor([100, 5, 50], device=device),
+    low=torch.tensor([1.0, 0.05, 1.0], device=device),
+    high=torch.tensor([100.0, 1.0, 50.0], device=device),
     device=device
 )
 
@@ -413,7 +412,7 @@ print("Training neural posterior estimator...")
 print("This may take a few minutes...")
 print(f"Training on device: {device}")
 
-inference = inference.append_simulations(thetas, xs)
+inference = inference.append_simulations(thetas, torch.log1p(xs))
 posterior = inference.train(training_batch_size=50, max_num_epochs=100)
 
 print("Training complete!")
@@ -431,7 +430,7 @@ print(f"Drawing {n_samples} samples from posterior...")
 # Build the posterior conditioned on the observation
 # The posterior object needs to be "built" with the observation first
 posterior_conditioned = inference.build_posterior(posterior)
-posterior_samples = posterior_conditioned.sample((n_samples,), x=x_obs)
+posterior_samples = posterior_conditioned.sample((n_samples,), x=torch.log1p(x_obs))
 
 print(f"Posterior samples shape: {posterior_samples.shape}")
 
