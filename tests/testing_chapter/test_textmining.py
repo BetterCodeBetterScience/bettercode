@@ -33,9 +33,6 @@ def pmid_record(valid_pmid):
 
 
 def test_get_PubMedIDs_for_query_check_valid(ids):
-    query = "friston-k AND 'free energy'"
-    ids = get_PubMedIDs_for_query(query)
-
     # make sure that a list is returned
     assert isinstance(ids, list)
     # make sure the list is not empty
