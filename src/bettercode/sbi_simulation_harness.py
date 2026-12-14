@@ -11,6 +11,7 @@ import pandas as pd
 from pathlib import Path
 from typing import Optional, Dict, List, Tuple
 from datetime import datetime
+import hashlib
 import json
 import os
 from dotenv import load_dotenv
@@ -171,6 +172,114 @@ class SBISimulationHarness:
         )
         return self.models_dir / model_name
 
+    def _get_training_data_filepath(
+        self,
+        n_simulations: int,
+        n_time_steps: int,
+        prior_bounds: List[Tuple[float, float]],
+    ) -> Path:
+        """Generate consistent filepath for cached training simulations."""
+        canonical_bounds = [(float(lo), float(hi)) for lo, hi in prior_bounds]
+        bounds_hash = hashlib.sha256(
+            json.dumps(canonical_bounds).encode("utf-8")
+        ).hexdigest()[:8]
+        filename = (
+            f"ricker_training_data_{n_simulations}sims_"
+            f"{n_time_steps}steps_{bounds_hash}.pt"
+        )
+        return self.models_dir / filename
+
+    def save_training_data(
+        self,
+        theta: torch.Tensor,
+        x: torch.Tensor,
+        prior_bounds: List[Tuple[float, float]],
+        n_simulations: int,
+        n_time_steps: int,
+    ) -> Path:
+        """Save generated training simulations to disk on CPU for reuse."""
+        filepath = self._get_training_data_filepath(
+            n_simulations, n_time_steps, prior_bounds
+        )
+        canonical_bounds = [(float(lo), float(hi)) for lo, hi in prior_bounds]
+        payload = {
+            "theta": theta.detach().cpu(),
+            "x": x.detach().cpu(),
+            "prior_bounds": canonical_bounds,
+            "n_simulations": n_simulations,
+            "n_time_steps": n_time_steps,
+            "simulator": "ricker",
+            "timestamp": datetime.now().isoformat(),
+        }
+        tmp_filepath = filepath.with_suffix(".pt.tmp")
+        torch.save(payload, tmp_filepath)
+        tmp_filepath.replace(filepath)
+        print(f"Training simulations saved to: {filepath}")
+        return filepath
+
+    def load_training_data(
+        self,
+        n_simulations: int,
+        n_time_steps: int,
+        prior_bounds: List[Tuple[float, float]],
+    ) -> Optional[Tuple[torch.Tensor, torch.Tensor]]:
+        """Load cached training simulations if they exist and match configuration."""
+        filepath = self._get_training_data_filepath(
+            n_simulations, n_time_steps, prior_bounds
+        )
+        if not filepath.exists():
+            return None
+
+        print(f"Loading cached training simulations from: {filepath}")
+        data = torch.load(filepath, map_location=self.device, weights_only=True)
+        canonical_bounds = [(float(lo), float(hi)) for lo, hi in prior_bounds]
+        theta = data.get("theta")
+        x = data.get("x")
+
+        if (
+            data.get("prior_bounds") != canonical_bounds
+            or data.get("n_simulations") != n_simulations
+            or data.get("n_time_steps") != n_time_steps
+            or data.get("simulator") != "ricker"
+            or not isinstance(theta, torch.Tensor)
+            or not isinstance(x, torch.Tensor)
+            or theta.shape != (n_simulations, len(canonical_bounds))
+            or x.shape != (n_simulations, n_time_steps)
+        ):
+            print(
+                "  Cached training simulations do not match configuration; regenerating."
+            )
+            return None
+
+        return theta.to(self.device), x.to(self.device)
+
+    def generate_or_load_training_data(
+        self,
+        prior: BoxUniform,
+        prior_bounds: List[Tuple[float, float]],
+        n_simulations: int,
+        n_time_steps: int = 250,
+        force_resimulate: bool = False,
+    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        """Load cached training simulations or generate and cache new ones."""
+        if not force_resimulate:
+            cached = self.load_training_data(n_simulations, n_time_steps, prior_bounds)
+            if cached is not None:
+                return cached
+
+        simulator = (
+            ricker_simulator
+            if n_time_steps == 250
+            else lambda params: ricker_simulator(params, n_time_steps=n_time_steps)
+        )
+        theta, x = generate_training_data(prior, simulator, n_simulations, self.device)
+        if theta.shape == (n_simulations, len(prior_bounds)) and x.shape == (
+            n_simulations,
+            n_time_steps,
+        ):
+            self.save_training_data(theta, x, prior_bounds, n_simulations, n_time_steps)
+        return theta, x
+
     def save_trained_model(
         self,
         posterior,
@@ -277,6 +386,7 @@ class SBISimulationHarness:
         max_num_epochs: int = 100,
         training_batch_size: Optional[int] = None,
         force_retrain: bool = False,
+        force_resimulate: bool = False,
         verbose: bool = True,
     ):
         """Train a new posterior or load existing one.
@@ -298,6 +408,8 @@ class SBISimulationHarness:
             dataset size and device.
         force_retrain : bool
             If True, retrain even if saved model exists.
+        force_resimulate : bool
+            If True, regenerate training simulations even if cached data exists.
         verbose : bool
             Print progress.
 
@@ -340,9 +452,13 @@ class SBISimulationHarness:
             device=str(self.device),
         )
 
-        # Generate training data
-        theta, x = generate_training_data(
-            prior, ricker_simulator, n_simulations, self.device
+        # Load cached training simulations or generate and cache new ones
+        theta, x = self.generate_or_load_training_data(
+            prior=prior,
+            prior_bounds=prior_bounds,
+            n_simulations=n_simulations,
+            n_time_steps=n_time_steps,
+            force_resimulate=force_resimulate,
         )
 
         # Build embedding network
@@ -533,6 +649,7 @@ class SBISimulationHarness:
         max_num_epochs: int = 100,
         training_batch_size: Optional[int] = None,
         force_retrain: bool = False,
+        force_resimulate: bool = False,
         verbose: bool = True,
         save_results: bool = True,
         **kwargs,
@@ -562,6 +679,8 @@ class SBISimulationHarness:
             chosen automatically based on dataset size and device.
         force_retrain : bool
             Force retraining even if saved model exists.
+        force_resimulate : bool
+            Force regenerating training simulations even if cached data exists.
         verbose : bool
             Print progress.
         save_results : bool
@@ -606,6 +725,7 @@ class SBISimulationHarness:
             max_num_epochs=max_num_epochs,
             training_batch_size=training_batch_size,
             force_retrain=force_retrain,
+            force_resimulate=force_resimulate,
             verbose=verbose,
         )
 
@@ -750,6 +870,7 @@ def run_ricker_recovery_experiment(
     training_batch_size: Optional[int] = None,
     param_ranges: Optional[Dict[str, Tuple[float, float]]] = None,
     force_retrain: bool = False,
+    force_resimulate: bool = False,
     device: Optional[torch.device | str] = None,
     random_seed: Optional[int] = None,
     verbose: bool = True,
@@ -786,6 +907,8 @@ def run_ricker_recovery_experiment(
         Custom parameter ranges.
     force_retrain : bool
         Force retraining even if saved model exists.
+    force_resimulate : bool
+        Force regenerating training simulations even if cached data exists.
     device : torch.device, str, or None
         Device to use. If None, auto-selects CUDA, MPS, or CPU.
     random_seed : int or None
@@ -817,6 +940,7 @@ def run_ricker_recovery_experiment(
         max_num_epochs=max_num_epochs,
         training_batch_size=training_batch_size,
         force_retrain=force_retrain,
+        force_resimulate=force_resimulate,
         verbose=verbose,
         save_results=True,
     )

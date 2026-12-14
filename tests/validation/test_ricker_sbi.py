@@ -399,3 +399,83 @@ def test_mps_train_and_cross_device_reload(tmp_path):
         n_time_steps=250,
     )
     assert np.isfinite(result["mae"])
+
+
+def test_training_data_cache(tmp_path, monkeypatch):
+    """Training simulations are cached across retrain/embedding changes and isolated by prior."""
+    harness = SBISimulationHarness(
+        output_dir=str(tmp_path / "out"),
+        models_dir=str(tmp_path / "models"),
+        device="cpu",
+    )
+    call_count = 0
+    seen_thetas = []
+
+    def fake_generate(prior, sim, n, dev):
+        nonlocal call_count
+        call_count += 1
+        theta = torch.full((n, 3), float(call_count), device=dev)
+        x = torch.full((n, 5), float(call_count * 10), device=dev)
+        return theta, x
+
+    def fake_train_npe(**kwargs):
+        seen_thetas.append(kwargs["thetas"].clone())
+        return object(), object()
+
+    monkeypatch.setattr(sbi_simulation_harness, "generate_training_data", fake_generate)
+    monkeypatch.setattr(
+        sbi_simulation_harness, "build_embedding_network", lambda *a, **kw: None
+    )
+    monkeypatch.setattr(sbi_simulation_harness, "train_npe", fake_train_npe)
+    monkeypatch.setattr(harness, "save_trained_model", lambda *a, **kw: None)
+
+    bounds_a = [(1.0, 100.0), (0.05, 1.0), (1.0, 50.0)]
+    bounds_b = [(1.0, 50.0), (0.05, 1.0), (1.0, 50.0)]
+
+    # First run generates and caches simulations
+    harness.train_or_load_posterior(
+        prior_bounds=bounds_a,
+        n_simulations=8,
+        embedding_type="cnn",
+        n_time_steps=5,
+        force_retrain=True,
+        verbose=False,
+    )
+    assert call_count == 1
+
+    # Different embedding / retrain with same config reuses cached simulations
+    harness.train_or_load_posterior(
+        prior_bounds=bounds_a,
+        n_simulations=8,
+        embedding_type="transformer",
+        n_time_steps=5,
+        force_retrain=True,
+        verbose=False,
+    )
+    assert call_count == 1
+    assert torch.equal(seen_thetas[0], seen_thetas[1])
+
+    # Different prior bounds misses cache and writes a separate cache file
+    harness.train_or_load_posterior(
+        prior_bounds=bounds_b,
+        n_simulations=8,
+        embedding_type="cnn",
+        n_time_steps=5,
+        force_retrain=True,
+        verbose=False,
+    )
+    assert call_count == 2
+    assert not torch.equal(seen_thetas[0], seen_thetas[2])
+
+    # force_resimulate regenerates even when cache exists
+    harness.train_or_load_posterior(
+        prior_bounds=bounds_a,
+        n_simulations=8,
+        embedding_type="cnn",
+        n_time_steps=5,
+        force_retrain=True,
+        force_resimulate=True,
+        verbose=False,
+    )
+    assert call_count == 3
+    assert torch.equal(seen_thetas[3], torch.full((8, 3), 3.0))
