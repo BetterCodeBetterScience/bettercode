@@ -11,14 +11,17 @@ pytestmark = pytest.mark.integration
 
 @pytest.mark.skipif(shutil.which("pandoc") is None, reason="pandoc not installed")
 def test_build_book_writes_project(tmp_path):
-    """build_book emits a cover index.qmd and chapter qmd, excludes the preface, and copies bib."""
+    """build_book emits cover index.qmd, unnumbered preface, chapter qmd, and copies bib."""
     latex = tmp_path / "latex"
     latex.mkdir()
     (latex / "book.tex").write_text(
         "\\begin{document}\n\\include{preface}\n\\include{chap1}\n\\end{document}\n"
     )
     (latex / "preface.tex").write_text("\\chapter*{Preface}\nHello.\n")
-    (latex / "chap1.tex").write_text("\\chapter{One}\nBody \\citep{k}.\n")
+    (latex / "chap1.tex").write_text(
+        "\\chapter{One}\nBody \\citep{k}.\n"
+        "\\begin{fullbox}[First box]\nBox text.\n\\end{fullbox}\n"
+    )
     (latex / "references.bib").write_text("@book{k, title={T}, year={2020}}\n")
     out = tmp_path / "web"
     build_book(latex, out)
@@ -30,18 +33,21 @@ def test_build_book_writes_project(tmp_path):
     assert "{.unnumbered}" in index
     assert "Welcome to the web edition" in index
     assert "Hello." not in index
-    # the preface is excluded from the web edition entirely
-    assert not (out / "preface.qmd").exists()
-    assert (out / "chap1.qmd").exists()
+    # the preface is included as an unnumbered chapter and does not shift box numbering
+    preface = (out / "preface.qmd").read_text()
+    assert "# Preface" in preface
+    assert ".unnumbered" in preface
+    assert "Hello." in preface
+    chap1 = (out / "chap1.qmd").read_text()
+    assert "## Box 1.1 --- First box" in chap1
     assert (out / "references.bib").exists()
     assert (out / "cambridge.csl").exists()
     yml = (out / "_quarto.yml").read_text()
     assert "type: book" in yml
     # the book title now lives in the config (not the cover front matter)
     assert 'title: "Better Code, Better Science"' in yml
-    assert "preface.qmd" not in yml
-    # cover is first, chapter follows
-    assert yml.index("index.qmd") < yml.index("chap1.qmd")
+    # cover is first, then preface, then numbered chapter
+    assert yml.index("index.qmd") < yml.index("preface.qmd") < yml.index("chap1.qmd")
 
 
 @pytest.mark.skipif(shutil.which("pandoc") is None, reason="pandoc not installed")

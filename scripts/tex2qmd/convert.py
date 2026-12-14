@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -50,7 +51,18 @@ REPO_URL = "https://github.com/BetterCodeBetterScience/bettercode"
 LICENSE_NAME = "CC BY-NC-ND 4.0"
 LICENSE_SLUG = "by-nc-nd/4.0"
 # Chapters to omit from the web edition (still present in the print book).
-WEB_EXCLUDE = frozenset({"preface"})
+WEB_EXCLUDE: frozenset[str] = frozenset()
+
+_NUMBERED_CHAPTER = re.compile(r"\\chapter\s*(?:\[|\{)")
+_UNNUMBERED_CHAPTER = re.compile(r"\\chapter\*\s*\{")
+
+
+def is_unnumbered_chapter(tex: str) -> bool:
+    """Return True if tex defines an unnumbered chapter (``\\chapter*``) only."""
+    cleaned = strip_comments(tex)
+    return bool(_UNNUMBERED_CHAPTER.search(cleaned)) and not bool(
+        _NUMBERED_CHAPTER.search(cleaned)
+    )
 
 
 def convert_chapter(tex: str, base_dir: Path, chapter: int) -> tuple[str, list[str]]:
@@ -88,8 +100,11 @@ def build_book(latex_dir: Path, out_dir: Path) -> None:
         render_cover(SUBTITLE, AUTHOR, load_index_body())
     )
     chapter_files: list[str] = ["index.qmd"]
-    for chapter, target in enumerate(targets, start=1):
+    chapter = 0
+    for target in targets:
         tex = (latex_dir / f"{target}.tex").read_text()
+        if not is_unnumbered_chapter(tex):
+            chapter += 1
         qmd, pdfs = convert_chapter(tex, latex_dir, chapter)
         out_name = qmd_name(target)
         for pdf in pdfs:
