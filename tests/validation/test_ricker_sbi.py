@@ -15,12 +15,15 @@ from sbi.utils import BoxUniform
 from bettercode import sbi_simulation_harness, sbi_timeseries
 from bettercode.sbi_simulation_harness import SBISimulationHarness
 from bettercode.sbi_timeseries import (
+    choose_evaluation_batch_size,
     choose_training_batch_size,
     get_default_device,
     ricker_model,
     ricker_simulator,
+    ricker_simulator_batch,
     run_damped_oscillator_sbi,
     run_ricker_sbi,
+    sample_posterior_batched,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -380,6 +383,17 @@ def test_mps_train_and_cross_device_reload(tmp_path):
     assert device_warnings == []
     assert model_data["training_batch_size"] == 64
 
+    posterior_cond = model_data["inference"].build_posterior(model_data["posterior"])
+    batch_results = mps_harness.run_ricker_simulation_batch(
+        sim_ids=[0, 1, 2, 3],
+        true_params_batch=np.tile(np.array([[44.0, 0.3, 10.0]], dtype=np.float32), (4, 1)),
+        posterior_conditioned=posterior_cond,
+        n_posterior_samples=50,
+        n_time_steps=250,
+    )
+    assert len(batch_results) == 4
+    assert all(np.isfinite(row["mae"]) for row in batch_results)
+
     cpu_harness = SBISimulationHarness(
         output_dir=str(tmp_path / "cpu_out"),
         models_dir=models_dir,
@@ -479,3 +493,136 @@ def test_training_data_cache(tmp_path, monkeypatch):
     )
     assert call_count == 3
     assert torch.equal(seen_thetas[3], torch.full((8, 3), 3.0))
+
+
+def test_choose_evaluation_batch_size():
+    """Evaluation batch size scales up on GPUs and stays bounded by n_experiments."""
+    assert choose_evaluation_batch_size(1, "mps:0") == 1
+    assert choose_evaluation_batch_size(16, "mps:0") == 16
+    assert choose_evaluation_batch_size(1000, "mps:0") == 64
+    assert choose_evaluation_batch_size(1000, "cuda:0") == 64
+    assert choose_evaluation_batch_size(1000, "cpu") == 8
+    assert choose_evaluation_batch_size(4, "cpu") == 4
+
+
+def test_ricker_simulator_batch():
+    """Vectorized Ricker simulator produces expected shape, dtype, and positive counts."""
+    np.random.seed(42)
+    params = np.array([[1.2, 0.3, 10.0], [44.0, 0.3, 10.0]], dtype=np.float32)
+    counts = ricker_simulator_batch(params, n_time_steps=250, device=torch.device("cpu"))
+    assert counts.shape == (2, 250)
+    assert counts.dtype == torch.float32
+    assert int(counts[0, 0]) > 0
+    assert int((counts[0] > 0).sum()) > 100
+    assert int((counts[1] > 0).sum()) > 100
+
+
+def test_sample_posterior_batched_active_set():
+    """Active-set batched sampling filters outside-prior draws and drops completed obs."""
+    prior = BoxUniform(
+        low=torch.tensor(EXPECTED_LOW),
+        high=torch.tensor(EXPECTED_HIGH),
+    )
+    seen_batch_sizes = []
+
+    class FakeEstimator:
+        def eval(self):
+            return self
+
+        def sample(self, sample_shape, condition):
+            n_draw = sample_shape[0]
+            b = condition.shape[0]
+            seen_batch_sizes.append(b)
+            out = torch.zeros((n_draw, b, 3), dtype=torch.float32)
+            for idx in range(b):
+                # Condition marker 0 always produces valid draws; marker 1 is 50% valid
+                if float(condition[idx, 0]) == 0.0:
+                    out[:, idx, :] = torch.tensor([44.0, 0.3, 10.0])
+                else:
+                    out[:, idx, :] = torch.tensor([-5.0, 0.3, 10.0])
+                    out[::2, idx, :] = torch.tensor([20.0, 0.4, 15.0])
+            return out
+
+    class FakePosterior:
+        posterior_estimator = FakeEstimator()
+        prior = BoxUniform(
+            low=torch.tensor(EXPECTED_LOW),
+            high=torch.tensor(EXPECTED_HIGH),
+        )
+
+    x_batch = torch.tensor([[0.0, 0.0], [1.0, 0.0]], dtype=torch.float32)
+    samples = sample_posterior_batched(
+        FakePosterior(), x_batch, n_samples=100, max_total_samples=2000
+    )
+    assert samples.shape == (100, 2, 3)
+    # Round 1 evaluates both obs; obs 0 completes in round 1 so round 2 only evaluates obs 1
+    assert seen_batch_sizes[0] == 2
+    assert seen_batch_sizes[1] == 1
+    assert torch.all(samples[:, 0, 0] == 44.0)
+    assert torch.all(samples[:, 1, 0] == 20.0)
+    assert torch.all(samples >= torch.tensor(EXPECTED_LOW))
+    assert torch.all(samples <= torch.tensor(EXPECTED_HIGH))
+    low_np, high_np = sbi_timeseries._extract_box_support_bounds(prior)
+    assert np.allclose(low_np, EXPECTED_LOW)
+    assert np.allclose(high_np, EXPECTED_HIGH)
+
+
+def test_batched_parameter_recovery(tmp_path, monkeypatch):
+    """Parameter recovery builds posterior once, uses log1p batches, and matches schema."""
+    harness = SBISimulationHarness(
+        output_dir=str(tmp_path / "out"),
+        models_dir=str(tmp_path / "models"),
+        device="cpu",
+        random_seed=42,
+    )
+    build_calls = 0
+    seen_x_batches = []
+
+    class FakeInference:
+        _device = "cpu"
+
+        def build_posterior(self, posterior):
+            nonlocal build_calls
+            build_calls += 1
+            return "built_posterior"
+
+    monkeypatch.setattr(
+        harness,
+        "train_or_load_posterior",
+        lambda **kw: {"inference": FakeInference(), "posterior": object()},
+    )
+    monkeypatch.setattr(
+        sbi_simulation_harness,
+        "ricker_simulator_batch",
+        lambda params, n_time_steps=250, device=None: torch.full(
+            (len(params), n_time_steps), 9.0, device=device
+        ),
+    )
+
+    def fake_sample_batched(posterior_cond, x_batch, n_samples=5000, max_total_samples=320_000):
+        assert posterior_cond == "built_posterior"
+        seen_x_batches.append(x_batch.clone())
+        batch_size = x_batch.shape[0]
+        return torch.tensor([50.0, 0.5, 25.0]).view(1, 1, 3).expand(n_samples, batch_size, 3).clone()
+
+    monkeypatch.setattr(
+        sbi_simulation_harness, "sample_posterior_batched", fake_sample_batched
+    )
+
+    df = harness.run_ricker_parameter_recovery(
+        n_experiments=5,
+        n_posterior_samples=20,
+        n_time_steps=4,
+        eval_batch_size=3,
+        save_results=False,
+        verbose=False,
+    )
+
+    assert build_calls == 1
+    assert [x.shape for x in seen_x_batches] == [(3, 4), (2, 4)]
+    assert torch.allclose(seen_x_batches[0], torch.log1p(torch.full((3, 4), 9.0)))
+    assert len(df) == 5
+    assert list(df["sim_id"]) == [0, 1, 2, 3, 4]
+    assert np.allclose(df["est_r_mean"], 50.0)
+    assert np.allclose(df["est_sigma_median"], 0.5)
+    assert np.allclose(df["est_phi_std"], 0.0)

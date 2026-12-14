@@ -22,24 +22,30 @@ from sbi.utils import BoxUniform
 try:
     from .sbi_timeseries import (
         ricker_simulator,
+        ricker_simulator_batch,
         generate_training_data,
         build_embedding_network,
         train_npe,
         sample_posterior,
+        sample_posterior_batched,
         compute_credible_intervals,
         get_default_device,
         choose_training_batch_size,
+        choose_evaluation_batch_size,
     )
 except ImportError:
     from sbi_timeseries import (
         ricker_simulator,
+        ricker_simulator_batch,
         generate_training_data,
         build_embedding_network,
         train_npe,
         sample_posterior,
+        sample_posterior_batched,
         compute_credible_intervals,
         get_default_device,
         choose_training_batch_size,
+        choose_evaluation_batch_size,
     )
 
 # Load environment variables from .env file
@@ -638,6 +644,88 @@ class SBISimulationHarness:
 
         return result
 
+    def run_ricker_simulation_batch(
+        self,
+        sim_ids: list[int],
+        true_params_batch: np.ndarray,
+        posterior_conditioned,
+        n_posterior_samples: int = 5000,
+        n_time_steps: int = 250,
+        max_sampling_total_samples: int = 320_000,
+    ) -> list[dict]:
+        """Run a batch of Ricker recovery experiments in parallel on the device.
+
+        Args:
+            sim_ids: Simulation identifiers for the batch.
+            true_params_batch: Array of shape ``(batch_size, 3)`` containing
+                ``[r, sigma, phi]`` for each experiment.
+            posterior_conditioned: Pre-built sbi posterior object.
+            n_posterior_samples: Number of posterior samples per experiment.
+            n_time_steps: Number of time steps to simulate.
+            max_sampling_total_samples: Maximum total candidate draws
+                ``active_batch * draw_per_obs`` per GPU forward pass.
+
+        Returns:
+            List of result dictionaries matching ``run_single_ricker_simulation``.
+        """
+        true_np = np.asarray(true_params_batch, dtype=np.float32)
+        x_obs_batch = ricker_simulator_batch(
+            true_np, n_time_steps=n_time_steps, device=self.device
+        )
+        posterior_samples = sample_posterior_batched(
+            posterior_conditioned,
+            torch.log1p(x_obs_batch),
+            n_samples=n_posterior_samples,
+            max_total_samples=max_sampling_total_samples,
+        )
+
+        samples_np = posterior_samples.detach().cpu().numpy()
+        means = samples_np.mean(axis=0)
+        stds = samples_np.std(axis=0)
+        q05, medians, q95 = np.percentile(samples_np, [5, 50, 95], axis=0)
+
+        err_mean = np.abs(means - true_np)
+        err_median = np.abs(medians - true_np)
+        maes = err_mean.mean(axis=1)
+        in_90_ci = (q05 <= true_np) & (true_np <= q95)
+
+        batch_results: list[dict] = []
+        for idx, sim_id in enumerate(sim_ids):
+            cov_r = bool(in_90_ci[idx, 0])
+            cov_sigma = bool(in_90_ci[idx, 1])
+            cov_phi = bool(in_90_ci[idx, 2])
+            batch_results.append(
+                {
+                    "sim_id": sim_id,
+                    "true_r": float(true_np[idx, 0]),
+                    "true_sigma": float(true_np[idx, 1]),
+                    "true_phi": float(true_np[idx, 2]),
+                    "est_r_mean": float(means[idx, 0]),
+                    "est_sigma_mean": float(means[idx, 1]),
+                    "est_phi_mean": float(means[idx, 2]),
+                    "est_r_median": float(medians[idx, 0]),
+                    "est_sigma_median": float(medians[idx, 1]),
+                    "est_phi_median": float(medians[idx, 2]),
+                    "est_r_std": float(stds[idx, 0]),
+                    "est_sigma_std": float(stds[idx, 1]),
+                    "est_phi_std": float(stds[idx, 2]),
+                    "error_r_mean": float(err_mean[idx, 0]),
+                    "error_sigma_mean": float(err_mean[idx, 1]),
+                    "error_phi_mean": float(err_mean[idx, 2]),
+                    "error_r_median": float(err_median[idx, 0]),
+                    "error_sigma_median": float(err_median[idx, 1]),
+                    "error_phi_median": float(err_median[idx, 2]),
+                    "mae": float(maes[idx]),
+                    "coverage_r": cov_r,
+                    "coverage_sigma": cov_sigma,
+                    "coverage_phi": cov_phi,
+                    "coverage_all": bool(cov_r and cov_sigma and cov_phi),
+                    "n_posterior_samples": n_posterior_samples,
+                    "n_time_steps": n_time_steps,
+                }
+            )
+        return batch_results
+
     def run_ricker_parameter_recovery(
         self,
         n_experiments: int,
@@ -648,50 +736,39 @@ class SBISimulationHarness:
         n_time_steps: int = 250,
         max_num_epochs: int = 100,
         training_batch_size: Optional[int] = None,
+        eval_batch_size: Optional[int] = None,
+        max_sampling_total_samples: int = 320_000,
         force_retrain: bool = False,
         force_resimulate: bool = False,
         verbose: bool = True,
         save_results: bool = True,
         **kwargs,
     ) -> pd.DataFrame:
-        """
-        Run multiple SBI experiments with random Ricker parameters.
+        """Run multiple SBI experiments with random Ricker parameters.
 
-        Parameters:
-        -----------
-        n_experiments : int
-            Number of experiments to run.
-        param_ranges : dict or None
-            Dictionary with 'r', 'sigma', 'phi' keys mapping to (min, max) tuples.
-            If None, uses default ranges.
-        n_simulations : int
-            Number of training simulations (only used if training new model).
-        n_posterior_samples : int
-            Number of posterior samples per experiment.
-        embedding_type : str
-            'cnn' or 'transformer'.
-        n_time_steps : int
-            Number of time steps to simulate.
-        max_num_epochs : int
-            Maximum training epochs (only used if training new model).
-        training_batch_size : int or None
-            Training batch size (only used if training new model). If None,
-            chosen automatically based on dataset size and device.
-        force_retrain : bool
-            Force retraining even if saved model exists.
-        force_resimulate : bool
-            Force regenerating training simulations even if cached data exists.
-        verbose : bool
-            Print progress.
-        save_results : bool
-            Save results to CSV.
-        **kwargs : dict
-            Additional arguments.
+        Args:
+            n_experiments: Number of experiments to run.
+            param_ranges: Dictionary with ``'r'``, ``'sigma'``, ``'phi'`` keys
+                mapping to ``(min, max)`` tuples. Uses default ranges if ``None``.
+            n_simulations: Number of training simulations (if training a new model).
+            n_posterior_samples: Number of posterior samples per experiment.
+            embedding_type: ``'cnn'`` or ``'transformer'``.
+            n_time_steps: Number of time steps to simulate.
+            max_num_epochs: Maximum training epochs (if training a new model).
+            training_batch_size: Training batch size, or ``None`` to auto-select.
+            eval_batch_size: Number of test observations to sample simultaneously
+                on the device, or ``None`` to auto-select (64 on GPU, 8 on CPU).
+            max_sampling_total_samples: Maximum total candidate samples per GPU
+                forward pass during batched rejection sampling.
+            force_retrain: Force retraining even if a saved model exists.
+            force_resimulate: Force regenerating training simulations even if
+                cached data exists.
+            verbose: Print per-experiment progress.
+            save_results: Save results to CSV.
+            **kwargs: Additional unused keyword arguments.
 
         Returns:
-        --------
-        results_df : pd.DataFrame
-            DataFrame with all results.
+            DataFrame with all parameter recovery results.
         """
         if param_ranges is None:
             param_ranges = {
@@ -699,6 +776,12 @@ class SBISimulationHarness:
                 "sigma": (0.05, 1.0),
                 "phi": (1.0, 50.0),
             }
+
+        batch_size = (
+            eval_batch_size
+            if eval_batch_size is not None
+            else choose_evaluation_batch_size(n_experiments, self.device)
+        )
 
         print(
             f"Starting {n_experiments} parameter recovery experiments for Ricker model"
@@ -708,6 +791,7 @@ class SBISimulationHarness:
         print(f"  sigma: {param_ranges['sigma']}")
         print(f"  phi: {param_ranges['phi']}")
         print(f"Device: {self.device}")
+        print(f"Evaluation batch size: {batch_size}")
         print("=" * 70)
 
         # Train or load the posterior ONCE
@@ -736,48 +820,70 @@ class SBISimulationHarness:
 
         results = []
 
-        for i in range(n_experiments):
-            # give progress report every 1000 simulations
-            if (i + 1) % 1000 == 0 or i + 1 == n_experiments:
-                print(
-                    f"Processed {i + 1}/{n_experiments} ({(i + 1) / n_experiments:.0%})"
-                )
+        if n_experiments > 0:
+            if hasattr(inference, "_device"):
+                inference._device = str(self.device)
+            posterior_conditioned = inference.build_posterior(posterior)
 
-            # Generate random parameters on the correct device
-            true_params = torch.tensor(
+            all_true_params = np.column_stack(
                 [
-                    np.random.uniform(*param_ranges["r"]),
-                    np.random.uniform(*param_ranges["sigma"]),
-                    np.random.uniform(*param_ranges["phi"]),
-                ],
-                dtype=torch.float32,
-                device=self.device,
-            )
+                    np.random.uniform(*param_ranges["r"], size=n_experiments),
+                    np.random.uniform(*param_ranges["sigma"], size=n_experiments),
+                    np.random.uniform(*param_ranges["phi"], size=n_experiments),
+                ]
+            ).astype(np.float32)
 
-            if verbose:
-                print(f"\n[{i + 1}/{n_experiments}] Running experiment...")
+            for start in range(0, n_experiments, batch_size):
+                end = min(start + batch_size, n_experiments)
+                sim_ids = list(range(start, end))
+                batch_params = all_true_params[start:end]
 
-            # Run simulation using pre-trained posterior
-            try:
-                result = self.run_single_ricker_simulation(
-                    sim_id=i,
-                    true_params=true_params,
-                    inference=inference,
-                    posterior=posterior,
-                    n_posterior_samples=n_posterior_samples,
-                    n_time_steps=n_time_steps,
-                    verbose=False,
-                )
-                results.append(result)
-
-                if verbose:
-                    print(
-                        f"  ✓ Complete - MAE: {result['mae']:.4f}, Coverage: {result['coverage_all']}"
+                try:
+                    batch_results = self.run_ricker_simulation_batch(
+                        sim_ids=sim_ids,
+                        true_params_batch=batch_params,
+                        posterior_conditioned=posterior_conditioned,
+                        n_posterior_samples=n_posterior_samples,
+                        n_time_steps=n_time_steps,
+                        max_sampling_total_samples=max_sampling_total_samples,
                     )
+                    results.extend(batch_results)
+                    if verbose:
+                        for result in batch_results:
+                            print(
+                                f"[{result['sim_id'] + 1}/{n_experiments}] "
+                                f"✓ Complete - MAE: {result['mae']:.4f}, "
+                                f"Coverage: {result['coverage_all']}"
+                            )
+                except Exception as batch_err:
+                    print(
+                        f"  ✗ Batch [{start}:{end}] failed ({batch_err}); "
+                        "falling back to single-experiment mode."
+                    )
+                    for sim_id, params_row in zip(sim_ids, batch_params):
+                        try:
+                            result = self.run_single_ricker_simulation(
+                                sim_id=sim_id,
+                                true_params=torch.tensor(
+                                    params_row,
+                                    dtype=torch.float32,
+                                    device=self.device,
+                                ),
+                                inference=inference,
+                                posterior=posterior,
+                                n_posterior_samples=n_posterior_samples,
+                                n_time_steps=n_time_steps,
+                                verbose=False,
+                            )
+                            results.append(result)
+                        except Exception as e:
+                            print(f"  ✗ Error in experiment {sim_id}: {str(e)}")
+                            continue
 
-            except Exception as e:
-                print(f"  ✗ Error in experiment {i}: {str(e)}")
-                continue
+                if (end // 1000) > (start // 1000) or end == n_experiments:
+                    print(
+                        f"Processed {end}/{n_experiments} ({end / n_experiments:.0%})"
+                    )
 
         # Convert to DataFrame
         results_df = pd.DataFrame(results)
@@ -868,6 +974,8 @@ def run_ricker_recovery_experiment(
     n_time_steps: int = 250,
     max_num_epochs: int = 100,
     training_batch_size: Optional[int] = None,
+    eval_batch_size: Optional[int] = None,
+    max_sampling_total_samples: int = 320_000,
     param_ranges: Optional[Dict[str, Tuple[float, float]]] = None,
     force_retrain: bool = False,
     force_resimulate: bool = False,
@@ -875,52 +983,47 @@ def run_ricker_recovery_experiment(
     random_seed: Optional[int] = None,
     verbose: bool = True,
 ) -> pd.DataFrame:
-    """
-    Convenience function to run Ricker parameter recovery experiments.
+    """Run Ricker parameter recovery experiments with a reusable posterior.
 
-    Note: The neural network is trained once and reused for all experiments,
-    since it learns the relationship between parameters and observations across
-    the entire prior range.
+    The neural network is trained once and reused for all experiments, since it
+    learns the relationship between parameters and observations across the
+    entire prior range.
 
-    Parameters:
-    -----------
-    n_experiments : int
-        Number of experiments to run.
-    output_dir : str or None
-        Directory to save results.
-    models_dir : str or None
-        Directory to save trained models. If None, checks MODELS_DIR environment variable.
-    n_simulations : int
-        Number of training simulations (only used if training new model).
-    n_posterior_samples : int
-        Number of posterior samples per experiment.
-    embedding_type : str
-        'cnn' or 'transformer'.
-    n_time_steps : int
-        Number of time steps to simulate.
-    max_num_epochs : int
-        Maximum training epochs (only used if training new model).
-    training_batch_size : int or None
-        Training batch size (only used if training new model). If None,
-        chosen automatically based on dataset size and device.
-    param_ranges : dict or None
-        Custom parameter ranges.
-    force_retrain : bool
-        Force retraining even if saved model exists.
-    force_resimulate : bool
-        Force regenerating training simulations even if cached data exists.
-    device : torch.device, str, or None
-        Device to use. If None, auto-selects CUDA, MPS, or CPU.
-    random_seed : int or None
-        Random seed for reproducibility.
-    verbose : bool
-        Print progress.
+    Args:
+        n_experiments: Number of experiments to run.
+        output_dir: Directory to save results.
+        models_dir: Directory to save trained models. Checks ``MODELS_DIR`` if ``None``.
+        n_simulations: Number of training simulations (if training a new model).
+        n_posterior_samples: Number of posterior samples per experiment.
+        embedding_type: ``'cnn'`` or ``'transformer'``.
+        n_time_steps: Number of time steps to simulate.
+        max_num_epochs: Maximum training epochs (if training a new model).
+        training_batch_size: Training batch size, or ``None`` to auto-select.
+        eval_batch_size: Number of test observations to sample simultaneously on
+            the device, or ``None`` to auto-select (64 on GPU, 8 on CPU).
+        max_sampling_total_samples: Maximum total candidate samples per GPU
+            forward pass during batched rejection sampling.
+        param_ranges: Custom parameter ranges dictionary, or ``None`` for defaults.
+        force_retrain: Force retraining even if a saved model exists.
+        force_resimulate: Force regenerating training simulations even if cached
+            data exists.
+        device: Device to use, or ``None`` to auto-select CUDA, MPS, or CPU.
+        random_seed: Random seed for reproducibility.
+        verbose: Print progress.
 
     Returns:
-    --------
-    results_df : pd.DataFrame
-        DataFrame with all results.
+        DataFrame with all parameter recovery results.
     """
+    resolved_param_ranges = (
+        param_ranges
+        if param_ranges is not None
+        else {
+            "r": (1.0, 100.0),
+            "sigma": (0.05, 1.0),
+            "phi": (1.0, 50.0),
+        }
+    )
+
     # Create harness
     harness = SBISimulationHarness(
         output_dir=output_dir,
@@ -929,16 +1032,24 @@ def run_ricker_recovery_experiment(
         random_seed=random_seed,
     )
 
+    resolved_eval_batch_size = (
+        eval_batch_size
+        if eval_batch_size is not None
+        else choose_evaluation_batch_size(n_experiments, harness.device)
+    )
+
     # Run experiments
     results_df = harness.run_ricker_parameter_recovery(
         n_experiments=n_experiments,
-        param_ranges=param_ranges,
+        param_ranges=resolved_param_ranges,
         n_simulations=n_simulations,
         n_posterior_samples=n_posterior_samples,
         embedding_type=embedding_type,
         n_time_steps=n_time_steps,
         max_num_epochs=max_num_epochs,
         training_batch_size=training_batch_size,
+        eval_batch_size=resolved_eval_batch_size,
+        max_sampling_total_samples=max_sampling_total_samples,
         force_retrain=force_retrain,
         force_resimulate=force_resimulate,
         verbose=verbose,
@@ -958,7 +1069,9 @@ def run_ricker_recovery_experiment(
             if harness.model_metadata
             else training_batch_size
         ),
-        "param_ranges": param_ranges,
+        "eval_batch_size": resolved_eval_batch_size,
+        "max_sampling_total_samples": max_sampling_total_samples,
+        "param_ranges": resolved_param_ranges,
         "device": str(harness.device),
         "random_seed": random_seed,
         "timestamp": datetime.now().isoformat(),

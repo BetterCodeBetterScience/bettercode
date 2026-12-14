@@ -16,6 +16,7 @@ from typing import Optional, Tuple, Dict, Any, Callable
 from sbi.inference import NPE
 from sbi.neural_nets import embedding_nets, posterior_nn
 from sbi.utils import BoxUniform
+from sbi.utils.sbiutils import within_support
 
 
 # ============================================================================
@@ -92,6 +93,32 @@ def choose_training_batch_size(
     batch_size = 1 << int(round(np.log2(clamped)))
     batch_size = max(min_batch, min(max_batch, batch_size))
     return min(batch_size, n_simulations)
+
+
+def choose_evaluation_batch_size(
+    n_experiments: int,
+    device: torch.device | str,
+) -> int:
+    """Choose the number of test observations to evaluate in parallel.
+
+    Uses larger observation batches on GPU accelerators (CUDA/MPS) to saturate
+    parallel cores during neural posterior sampling while keeping CPU memory
+    usage modest.
+
+    Args:
+        n_experiments: Total number of test observations to evaluate.
+        device: Target compute device.
+
+    Returns:
+        Positive evaluation batch size not exceeding ``n_experiments``.
+    """
+    if n_experiments <= 1:
+        return 1
+
+    resolved = torch.device(device)
+    is_gpu = resolved.type in {'cuda', 'mps'}
+    target_batch = 64 if is_gpu else 8
+    return min(target_batch, n_experiments)
 
 
 # ============================================================================
@@ -225,6 +252,49 @@ def ricker_simulator(
     if device is None:
         device = params.device
     return torch.as_tensor(np.array(timeseries), dtype=torch.float32, device=device)
+
+
+def ricker_simulator_batch(
+    params: torch.Tensor | np.ndarray,
+    n_time_steps: int = 250,
+    starting_n: float = 1.0,
+    device: torch.device | None = None,
+) -> torch.Tensor:
+    """Vectorized Ricker simulator for a batch of parameter sets.
+
+    Args:
+        params: Parameter array or tensor of shape ``(batch_size, 3)`` or ``(3,)``
+            with columns ``[r, sigma, phi]``.
+        n_time_steps: Number of time steps to simulate.
+        starting_n: Initial population size.
+        device: Device for the returned tensor. Defaults to ``params.device`` if
+            ``params`` is a tensor, otherwise CPU.
+
+    Returns:
+        Simulated observed count trajectories of shape ``(batch_size, n_time_steps)``.
+    """
+    if isinstance(params, torch.Tensor):
+        if device is None:
+            device = params.device
+        params_np = params.detach().cpu().numpy()
+    else:
+        params_np = np.asarray(params)
+
+    params_np = np.atleast_2d(params_np).astype(np.float64, copy=False)
+    r = params_np[:, 0]
+    sigma = params_np[:, 1]
+    phi = params_np[:, 2]
+
+    batch_size = params_np.shape[0]
+    n_state = np.full(batch_size, starting_n, dtype=np.float64)
+    timeseries = np.empty((batch_size, n_time_steps), dtype=np.float32)
+
+    for step in range(n_time_steps):
+        n_state = r * n_state * np.exp(-n_state + np.random.normal(0.0, sigma))
+        timeseries[:, step] = np.random.poisson(n_state * phi)
+
+    tensor = torch.from_numpy(timeseries)
+    return tensor.to(device) if device is not None else tensor
 
 
 # ============================================================================
@@ -502,39 +572,164 @@ def sample_posterior(
     x_obs: torch.Tensor,
     n_samples: int = 5000,
     verbose: bool = False,
+    show_progress_bars: bool | None = None,
 ) -> torch.Tensor:
-    """
-    Sample from posterior distribution.
+    """Sample from the posterior distribution for a single observation.
 
-    Parameters:
-    -----------
-    inference : NPE
-        Trained inference object.
-    posterior : NFlowsFlow
-        Trained posterior distribution.
-    x_obs : torch.Tensor
-        Observed time series.
-    n_samples : int
-        Number of samples to draw.
-    verbose : bool
-        Whether to print progress information.
+    Args:
+        inference: Trained NPE inference object.
+        posterior: Trained posterior density estimator.
+        x_obs: Observed time series.
+        n_samples: Number of samples to draw.
+        verbose: Whether to print progress information.
+        show_progress_bars: Whether to show sbi's sampling progress bar.
+            Defaults to ``verbose``.
 
     Returns:
-    --------
-    posterior_samples : torch.Tensor, shape (n_samples, n_params)
-        Samples from posterior distribution.
+        Posterior samples of shape ``(n_samples, n_params)``.
     """
     if verbose:
         print(f'Drawing {n_samples} samples from posterior...')
 
+    if show_progress_bars is None:
+        show_progress_bars = verbose
+
     # Build the posterior conditioned on the observation
     posterior_conditioned = inference.build_posterior(posterior)
-    posterior_samples = posterior_conditioned.sample((n_samples,), x=x_obs)
+    posterior_samples = posterior_conditioned.sample(
+        (n_samples,), x=x_obs, show_progress_bars=show_progress_bars
+    )
 
     if verbose:
         print(f'Posterior samples shape: {posterior_samples.shape}')
 
     return posterior_samples
+
+
+def _extract_box_support_bounds(
+    prior: Any,
+) -> tuple[np.ndarray, np.ndarray] | None:
+    """Return CPU numpy ``(low, high)`` bounds if ``prior`` has box support."""
+    support = getattr(prior, 'support', None)
+    constraint = getattr(support, 'base_constraint', support)
+    lower = getattr(constraint, 'lower_bound', None)
+    upper = getattr(constraint, 'upper_bound', None)
+    if isinstance(lower, torch.Tensor) and isinstance(upper, torch.Tensor):
+        return lower.detach().cpu().numpy(), upper.detach().cpu().numpy()
+    return None
+
+
+@torch.no_grad()
+def sample_posterior_batched(
+    posterior_conditioned: Any,
+    x_obs_batch: torch.Tensor,
+    n_samples: int = 5000,
+    max_total_samples: int = 320_000,
+    max_rounds: int = 1000,
+) -> torch.Tensor:
+    """Draw posterior samples for a batch of observations using active-set rejection.
+
+    Runs the neural density estimator on large GPU batches while dropping
+    observations as soon as they accumulate ``n_samples`` accepted draws.
+    Support filtering is performed in NumPy when box bounds are available to
+    avoid per-observation MPS ``nonzero`` CPU fallbacks.
+
+    Args:
+        posterior_conditioned: Built sbi posterior (e.g., ``DirectPosterior``).
+        x_obs_batch: Batch of observations with shape ``(batch_size, *event_shape)``.
+        n_samples: Number of accepted posterior samples required per observation.
+        max_total_samples: Maximum total candidate samples ``active_obs * draw_per_obs``
+            generated in a single forward pass.
+        max_rounds: Maximum rejection-sampling rounds before raising an error.
+
+    Returns:
+        CPU float32 tensor of shape ``(n_samples, batch_size, n_params)``.
+    """
+    if x_obs_batch.ndim == 1:
+        x_obs_batch = x_obs_batch.unsqueeze(0)
+
+    estimator = getattr(posterior_conditioned, 'posterior_estimator', None)
+    prior = getattr(posterior_conditioned, 'prior', None)
+    if estimator is None or prior is None:
+        samples = posterior_conditioned.sample_batched(
+            (n_samples,),
+            x=x_obs_batch,
+            show_progress_bars=False,
+        )
+        return samples.detach().cpu()
+
+    estimator.eval()
+    batch_size = x_obs_batch.shape[0]
+    param_dim = prior.event_shape[0] if len(prior.event_shape) > 0 else 3
+    box_bounds = _extract_box_support_bounds(prior)
+
+    accepted_out = np.empty((n_samples, batch_size, param_dim), dtype=np.float32)
+    accepted_counts = [0] * batch_size
+    proposed_counts = [0] * batch_size
+    active = list(range(batch_size))
+
+    for _ in range(max_rounds):
+        if not active:
+            break
+
+        num_active = len(active)
+        per_obs_cap = max(1, max_total_samples // num_active)
+        if proposed_counts[active[0]] == 0:
+            # Slightly oversample on pass 1 so high-acceptance obs finish in one shot
+            draw_per_obs = max(1, min(int(n_samples * 1.15) + 64, per_obs_cap))
+        else:
+            needed_draws = [
+                int(
+                    1.25
+                    * (n_samples - accepted_counts[idx])
+                    / max(accepted_counts[idx] / max(proposed_counts[idx], 1), 1e-3)
+                )
+                + 64
+                for idx in active
+            ]
+            draw_per_obs = max(1, min(max(128, max(needed_draws)), per_obs_cap))
+
+        x_active = x_obs_batch[active]
+        candidates = estimator.sample(
+            torch.Size((draw_per_obs,)), condition=x_active
+        )
+        candidates = candidates.reshape(draw_per_obs, num_active, param_dim)
+
+        if box_bounds is not None:
+            low_np, high_np = box_bounds
+            cand_np = candidates.detach().cpu().numpy()
+            mask_np = np.all((cand_np >= low_np) & (cand_np <= high_np), axis=-1)
+        else:
+            mask_np = (
+                within_support(prior, candidates)
+                .reshape(draw_per_obs, num_active)
+                .detach()
+                .cpu()
+                .numpy()
+            )
+            cand_np = candidates.detach().cpu().numpy()
+
+        next_active: list[int] = []
+        for local_idx, orig_idx in enumerate(active):
+            proposed_counts[orig_idx] += draw_per_obs
+            acc = cand_np[mask_np[:, local_idx], local_idx]
+            n_acc = acc.shape[0]
+            if n_acc > 0:
+                cur = accepted_counts[orig_idx]
+                take = min(n_acc, n_samples - cur)
+                accepted_out[cur : cur + take, orig_idx] = acc[:take]
+                accepted_counts[orig_idx] = cur + take
+            if accepted_counts[orig_idx] < n_samples:
+                next_active.append(orig_idx)
+        active = next_active
+
+    if active:
+        raise RuntimeError(
+            f'Rejection sampling did not reach {n_samples} accepted samples '
+            f'within {max_rounds} rounds for {len(active)} observation(s).'
+        )
+
+    return torch.from_numpy(accepted_out)
 
 
 def compute_credible_intervals(
