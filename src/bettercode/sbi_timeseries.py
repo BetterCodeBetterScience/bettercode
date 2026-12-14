@@ -7,6 +7,7 @@ on time series data using neural posterior estimation (NPE) with time-series emb
 Based on: https://sbi.readthedocs.io/en/latest/how_to_guide/20_time_series_embedding.html
 """
 
+import os
 import torch
 import numpy as np
 from torch import nn
@@ -15,6 +16,82 @@ from typing import Optional, Tuple, Dict, Any, Callable
 from sbi.inference import NPE
 from sbi.neural_nets import embedding_nets, posterior_nn
 from sbi.utils import BoxUniform
+
+
+# ============================================================================
+# Device and Training Configuration Helpers
+# ============================================================================
+
+
+def get_default_device(
+    device: torch.device | str | None = None,
+) -> torch.device:
+    """Resolve the compute device, auto-detecting CUDA, then MPS, then CPU.
+
+    Normalizes accelerator devices to include an explicit index (e.g.,
+    ``mps:0`` or ``cuda:0``) so tensor devices match the string passed to
+    ``sbi`` trainers without device-mismatch warnings. Enables CPU fallback
+    for unsupported Metal ops when MPS is selected.
+
+    Args:
+        device: Explicit device or ``None`` to auto-detect.
+
+    Returns:
+        Resolved ``torch.device``.
+    """
+    if device is None:
+        if torch.cuda.is_available():
+            resolved = torch.device(f'cuda:{torch.cuda.current_device()}')
+        elif torch.backends.mps.is_available():
+            resolved = torch.device('mps:0')
+        else:
+            resolved = torch.device('cpu')
+    else:
+        resolved = torch.device(device)
+        if resolved.type == 'cuda' and resolved.index is None:
+            index = torch.cuda.current_device() if torch.cuda.is_available() else 0
+            resolved = torch.device(f'cuda:{index}')
+        elif resolved.type == 'mps' and resolved.index is None:
+            resolved = torch.device('mps:0')
+
+    if resolved.type == 'mps':
+        os.environ.setdefault('PYTORCH_ENABLE_MPS_FALLBACK', '1')
+
+    return resolved
+
+
+def choose_training_batch_size(
+    n_simulations: int,
+    device: torch.device | str,
+) -> int:
+    """Choose a training batch size suited to dataset size and device.
+
+    Targets roughly 25+ gradient steps per epoch on the 90% training split
+    while scaling up to larger power-of-two batches on GPU accelerators
+    (CUDA/MPS) to amortize kernel-launch overhead.
+
+    Args:
+        n_simulations: Number of training simulations.
+        device: Target compute device.
+
+    Returns:
+        Recommended positive batch size not exceeding ``n_simulations``.
+    """
+    if n_simulations <= 1:
+        return 1
+
+    resolved = torch.device(device)
+    is_gpu = resolved.type in {'cuda', 'mps'}
+    min_batch = 64
+    max_batch = 512 if is_gpu else 128
+
+    # Aim for at least ~25 updates per epoch on the ~90% training split
+    target = int(0.9 * n_simulations) // 25
+    clamped = max(min_batch, min(max_batch, target))
+    # Snap to nearest power of two within [min_batch, max_batch]
+    batch_size = 1 << int(round(np.log2(clamped)))
+    batch_size = max(min_batch, min(max_batch, batch_size))
+    return min(batch_size, n_simulations)
 
 
 # ============================================================================
@@ -48,7 +125,9 @@ def damped_oscillator_simulator(
         Simulated time series
     """
     if t is None:
-        t = torch.linspace(0, 10, 100)
+        t = torch.linspace(0, 10, 100, device=theta.device)
+    else:
+        t = t.to(theta.device)
 
     # Handle both single parameter set and batches
     if theta.ndim == 1:
@@ -339,8 +418,8 @@ def train_npe(
     thetas: torch.Tensor,
     xs: torch.Tensor,
     embedding_net: nn.Module,
-    device: torch.device,
-    training_batch_size: int = 50,
+    device: torch.device | str,
+    training_batch_size: Optional[int] = None,
     max_num_epochs: int = 100,
     verbose: bool = False,
 ) -> Tuple[Any, Any]:
@@ -357,10 +436,11 @@ def train_npe(
         Simulated time series.
     embedding_net : nn.Module
         Embedding network.
-    device : torch.device
+    device : torch.device or str
         Device to use for computation.
-    training_batch_size : int
-        Batch size for training.
+    training_batch_size : int or None
+        Batch size for training. If None, chosen automatically based on
+        dataset size and device.
     max_num_epochs : int
         Maximum number of training epochs.
     verbose : bool
@@ -373,6 +453,15 @@ def train_npe(
     posterior : NFlowsFlow
         Trained posterior distribution.
     """
+    resolved_device = get_default_device(device)
+    if training_batch_size is None:
+        training_batch_size = choose_training_batch_size(
+            len(thetas), resolved_device
+        )
+
+    # sbi builds the density estimator closure on CPU and moves it to `device`
+    embedding_net = embedding_net.to('cpu')
+
     # Build density estimator
     density_estimator = posterior_nn(
         model='maf',
@@ -383,14 +472,19 @@ def train_npe(
 
     # Create NPE inference object
     inference = NPE(
-        prior=prior, density_estimator=density_estimator, device=str(device)
+        prior=prior,
+        density_estimator=density_estimator,
+        device=str(resolved_device),
     )
 
     if verbose:
         print('Training neural posterior estimator...')
-        print(f'Training on device: {device}')
+        print(f'Training on device: {resolved_device}')
+        print(f'Training batch size: {training_batch_size}')
 
-    # Add simulations and train
+    # Ensure tensors match the target device, then add simulations and train
+    thetas = thetas.to(resolved_device)
+    xs = xs.to(resolved_device)
     inference = inference.append_simulations(thetas, xs)
     posterior = inference.train(
         training_batch_size=training_batch_size, max_num_epochs=max_num_epochs
@@ -531,10 +625,10 @@ def run_sbi_timeseries(
     n_posterior_samples: int = 5000,
     embedding_type: str = 'cnn',
     sequence_length: int = 250,
-    training_batch_size: int = 50,
+    training_batch_size: Optional[int] = None,
     max_num_epochs: int = 100,
     param_names: Optional[list] = None,
-    device: Optional[torch.device] = None,
+    device: Optional[torch.device | str] = None,
     random_seed: int = 42,
     verbose: bool = False,
     x_transform: Optional[Callable[[torch.Tensor], torch.Tensor]] = None,
@@ -559,14 +653,15 @@ def run_sbi_timeseries(
         Type of embedding: 'cnn' or 'transformer'.
     sequence_length : int
         Length of time series.
-    training_batch_size : int
-        Batch size for training.
+    training_batch_size : int or None
+        Batch size for training. If None, chosen automatically based on
+        dataset size and device.
     max_num_epochs : int
         Maximum number of training epochs.
     param_names : list or None
         Names of parameters. If None, uses ['param_0', 'param_1', ...].
-    device : torch.device or None
-        Device to use. If None, auto-selects CUDA or CPU.
+    device : torch.device, str, or None
+        Device to use. If None, auto-selects CUDA, MPS, or CPU.
     random_seed : int
         Random seed for reproducibility.
     verbose : bool
@@ -592,8 +687,7 @@ def run_sbi_timeseries(
     np.random.seed(random_seed)
 
     # Set device
-    if device is None:
-        device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    device = get_default_device(device)
 
     if verbose:
         print(f'Using device: {device}')
@@ -605,7 +699,9 @@ def run_sbi_timeseries(
     # Define prior
     prior_low, prior_high = prior_bounds
     prior = BoxUniform(
-        low=prior_low.to(device), high=prior_high.to(device), device=device
+        low=prior_low.to(device=device, dtype=torch.float32),
+        high=prior_high.to(device=device, dtype=torch.float32),
+        device=str(device),
     )
 
     # Generate training data

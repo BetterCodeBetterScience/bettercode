@@ -26,6 +26,8 @@ try:
         train_npe,
         sample_posterior,
         compute_credible_intervals,
+        get_default_device,
+        choose_training_batch_size,
     )
 except ImportError:
     from sbi_timeseries import (
@@ -35,6 +37,8 @@ except ImportError:
         train_npe,
         sample_posterior,
         compute_credible_intervals,
+        get_default_device,
+        choose_training_batch_size,
     )
 
 # Load environment variables from .env file
@@ -50,7 +54,7 @@ class SBISimulationHarness:
         self,
         output_dir: Optional[str] = None,
         models_dir: Optional[str] = None,
-        device: Optional[torch.device] = None,
+        device: Optional[torch.device | str] = None,
         random_seed: Optional[int] = None,
     ):
         """
@@ -63,8 +67,8 @@ class SBISimulationHarness:
         models_dir : str or None
             Directory to save trained models. If None, checks MODELS_DIR environment variable,
             then falls back to 'trained_models' subdirectory in output_dir.
-        device : torch.device or None
-            Device to use. If None, auto-selects CUDA or CPU.
+        device : torch.device, str, or None
+            Device to use. If None, auto-selects CUDA, MPS, or CPU.
         random_seed : int or None
             Random seed for reproducibility. If None, no seed is set.
         """
@@ -81,10 +85,7 @@ class SBISimulationHarness:
 
         self.models_dir.mkdir(exist_ok=True, parents=True)
 
-        if device is None:
-            self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        else:
-            self.device = device
+        self.device = get_default_device(device)
 
         if random_seed is not None:
             torch.manual_seed(random_seed)
@@ -180,6 +181,7 @@ class SBISimulationHarness:
         n_simulations,
         n_time_steps,
         max_num_epochs,
+        training_batch_size: Optional[int] = None,
     ):
         """Save trained posterior and associated objects."""
         filepath = self._get_model_filepath(
@@ -196,12 +198,12 @@ class SBISimulationHarness:
             "n_simulations": n_simulations,
             "n_time_steps": n_time_steps,
             "max_num_epochs": max_num_epochs,
+            "training_batch_size": training_batch_size,
             "device": str(self.device),
             "timestamp": datetime.now().isoformat(),
         }
 
-        with open(filepath, "wb") as f:
-            pickle.dump(model_data, f)
+        torch.save(model_data, filepath)
 
         print(f"Trained model saved to: {filepath}")
         return filepath
@@ -222,8 +224,14 @@ class SBISimulationHarness:
             return None
 
         print(f"Loading trained model from: {filepath}")
-        with open(filepath, "rb") as f:
-            model_data = pickle.load(f)
+        try:
+            model_data = torch.load(
+                filepath, map_location=self.device, weights_only=False
+            )
+        except RuntimeError:
+            # Support legacy checkpoints saved with raw pickle.dump
+            with open(filepath, "rb") as f:
+                model_data = pickle.load(f)
 
         if (
             model_data.get("prior_bounds") != prior_bounds
@@ -236,15 +244,22 @@ class SBISimulationHarness:
             )
             return None
 
-        # Move models to correct device
-        model_data["embedding_net"].to(self.device)
-        # Also ensure the posterior's neural net is on the correct device
-        if hasattr(model_data["posterior"], "_neural_net"):
-            model_data["posterior"]._neural_net.to(self.device)
+        # Move models to target device
+        embedding_net = model_data.get("embedding_net")
+        if hasattr(embedding_net, "to"):
+            embedding_net.to(self.device)
 
-        # Update the inference device
-        if hasattr(model_data["inference"], "_device"):
-            model_data["inference"]._device = self.device
+        posterior = model_data.get("posterior")
+        if hasattr(posterior, "to"):
+            posterior.to(self.device)
+        if hasattr(posterior, "_neural_net"):
+            posterior._neural_net.to(self.device)
+
+        inference = model_data.get("inference")
+        if hasattr(inference, "_neural_net") and inference._neural_net is not None:
+            inference._neural_net.to(self.device)
+        if hasattr(inference, "_device"):
+            inference._device = str(self.device)
 
         print(f"  Model trained on {model_data['n_simulations']} simulations")
         print(f"  Embedding type: {model_data['embedding_type']}")
@@ -260,6 +275,7 @@ class SBISimulationHarness:
         embedding_type: str = "cnn",
         n_time_steps: int = 250,
         max_num_epochs: int = 100,
+        training_batch_size: Optional[int] = None,
         force_retrain: bool = False,
         verbose: bool = True,
     ):
@@ -277,6 +293,9 @@ class SBISimulationHarness:
             Number of time steps.
         max_num_epochs : int
             Maximum training epochs.
+        training_batch_size : int or None
+            Batch size for training. If None, chosen automatically based on
+            dataset size and device.
         force_retrain : bool
             If True, retrain even if saved model exists.
         verbose : bool
@@ -297,12 +316,19 @@ class SBISimulationHarness:
                 self.model_metadata = model_data
                 return model_data
 
+        batch_size = (
+            training_batch_size
+            if training_batch_size is not None
+            else choose_training_batch_size(n_simulations, self.device)
+        )
+
         # Train new model
         if verbose:
             print("\nTraining new posterior...")
             print(f"  Prior bounds: {prior_bounds}")
             print(f"  Training simulations: {n_simulations}")
             print(f"  Embedding type: {embedding_type}")
+            print(f"  Training batch size: {batch_size}")
 
         prior = BoxUniform(
             low=torch.tensor(
@@ -331,13 +357,9 @@ class SBISimulationHarness:
             xs=torch.log1p(x),
             embedding_net=embedding_net,
             device=self.device,
-            training_batch_size=50,
+            training_batch_size=batch_size,
             max_num_epochs=max_num_epochs,
         )
-
-        # Note: posterior is already built by train_npe
-        # Build posterior
-        # posterior = inference.build_posterior()
 
         if verbose:
             print("  Training complete!")
@@ -353,6 +375,7 @@ class SBISimulationHarness:
             "n_simulations": n_simulations,
             "n_time_steps": n_time_steps,
             "max_num_epochs": max_num_epochs,
+            "training_batch_size": batch_size,
         }
 
         self.save_trained_model(
@@ -364,6 +387,7 @@ class SBISimulationHarness:
             n_simulations,
             n_time_steps,
             max_num_epochs,
+            training_batch_size=batch_size,
         )
 
         self.trained_posterior = posterior
@@ -421,7 +445,7 @@ class SBISimulationHarness:
 
         # Ensure inference device is set correctly
         if hasattr(inference, "_device"):
-            inference._device = self.device
+            inference._device = str(self.device)
 
         # Sample from posterior using the same log1p transform applied during training
         posterior_samples = sample_posterior(
@@ -507,6 +531,7 @@ class SBISimulationHarness:
         embedding_type: str = "cnn",
         n_time_steps: int = 250,
         max_num_epochs: int = 100,
+        training_batch_size: Optional[int] = None,
         force_retrain: bool = False,
         verbose: bool = True,
         save_results: bool = True,
@@ -532,6 +557,9 @@ class SBISimulationHarness:
             Number of time steps to simulate.
         max_num_epochs : int
             Maximum training epochs (only used if training new model).
+        training_batch_size : int or None
+            Training batch size (only used if training new model). If None,
+            chosen automatically based on dataset size and device.
         force_retrain : bool
             Force retraining even if saved model exists.
         verbose : bool
@@ -576,6 +604,7 @@ class SBISimulationHarness:
             embedding_type=embedding_type,
             n_time_steps=n_time_steps,
             max_num_epochs=max_num_epochs,
+            training_batch_size=training_batch_size,
             force_retrain=force_retrain,
             verbose=verbose,
         )
@@ -718,9 +747,10 @@ def run_ricker_recovery_experiment(
     embedding_type: str = "cnn",
     n_time_steps: int = 250,
     max_num_epochs: int = 100,
+    training_batch_size: Optional[int] = None,
     param_ranges: Optional[Dict[str, Tuple[float, float]]] = None,
     force_retrain: bool = False,
-    device: Optional[torch.device] = None,
+    device: Optional[torch.device | str] = None,
     random_seed: Optional[int] = None,
     verbose: bool = True,
 ) -> pd.DataFrame:
@@ -749,12 +779,15 @@ def run_ricker_recovery_experiment(
         Number of time steps to simulate.
     max_num_epochs : int
         Maximum training epochs (only used if training new model).
+    training_batch_size : int or None
+        Training batch size (only used if training new model). If None,
+        chosen automatically based on dataset size and device.
     param_ranges : dict or None
         Custom parameter ranges.
     force_retrain : bool
         Force retraining even if saved model exists.
-    device : torch.device or None
-        Device to use.
+    device : torch.device, str, or None
+        Device to use. If None, auto-selects CUDA, MPS, or CPU.
     random_seed : int or None
         Random seed for reproducibility.
     verbose : bool
@@ -782,6 +815,7 @@ def run_ricker_recovery_experiment(
         embedding_type=embedding_type,
         n_time_steps=n_time_steps,
         max_num_epochs=max_num_epochs,
+        training_batch_size=training_batch_size,
         force_retrain=force_retrain,
         verbose=verbose,
         save_results=True,
@@ -795,8 +829,13 @@ def run_ricker_recovery_experiment(
         "embedding_type": embedding_type,
         "n_time_steps": n_time_steps,
         "max_num_epochs": max_num_epochs,
+        "training_batch_size": (
+            harness.model_metadata.get("training_batch_size")
+            if harness.model_metadata
+            else training_batch_size
+        ),
         "param_ranges": param_ranges,
-        "device": str(device) if device else "auto",
+        "device": str(harness.device),
         "random_seed": random_seed,
         "timestamp": datetime.now().isoformat(),
     }
@@ -824,7 +863,7 @@ if __name__ == "__main__":
         max_num_epochs=100,  # Reduced for faster testing
         random_seed=42,
         verbose=False,
-        device=None,  # Auto-select CUDA GPU if available, otherwise CPU
+        device=None,  # Auto-select CUDA or MPS GPU if available, otherwise CPU
     )
 
     print("\n" + "=" * 70)

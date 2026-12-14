@@ -2,7 +2,9 @@
 
 import ast
 import json
+import os
 import pickle
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +15,8 @@ from sbi.utils import BoxUniform
 from bettercode import sbi_simulation_harness, sbi_timeseries
 from bettercode.sbi_simulation_harness import SBISimulationHarness
 from bettercode.sbi_timeseries import (
+    choose_training_batch_size,
+    get_default_device,
     ricker_model,
     ricker_simulator,
     run_damped_oscillator_sbi,
@@ -261,3 +265,137 @@ def test_cached_model_metadata_mismatch(tmp_path):
     with open(model_path, "wb") as f:
         pickle.dump({"prior_bounds": new_bounds}, f)
     assert harness.load_trained_model("cnn", 2000, 250, new_bounds) is None
+
+
+def test_get_default_device_priority(monkeypatch):
+    """Device auto-detection prefers CUDA, then MPS (enabling fallback), then CPU."""
+    monkeypatch.delenv("PYTORCH_ENABLE_MPS_FALLBACK", raising=False)
+
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "current_device", lambda: 0)
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: True)
+    assert get_default_device() == torch.device("cuda:0")
+
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    assert get_default_device() == torch.device("mps:0")
+    assert os.environ.get("PYTORCH_ENABLE_MPS_FALLBACK") == "1"
+
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: False)
+    assert get_default_device() == torch.device("cpu")
+
+    monkeypatch.delenv("PYTORCH_ENABLE_MPS_FALLBACK", raising=False)
+    assert get_default_device("mps") == torch.device("mps:0")
+    assert os.environ.get("PYTORCH_ENABLE_MPS_FALLBACK") == "1"
+
+
+def test_choose_training_batch_size():
+    """Batch size scales with dataset size and accelerator type without exceeding data."""
+    assert choose_training_batch_size(1, "cpu") == 1
+    assert choose_training_batch_size(20, "mps:0") == 20
+    assert choose_training_batch_size(2000, "mps:0") == 64
+    assert choose_training_batch_size(4000, "mps:0") == 128
+    assert choose_training_batch_size(10000, "mps:0") == 256
+    assert choose_training_batch_size(1000000, "mps:0") == 512
+    assert choose_training_batch_size(1000000, "cuda:0") == 512
+    assert choose_training_batch_size(1000000, "cpu") == 128
+
+
+def test_harness_training_batch_size(tmp_path, monkeypatch):
+    """Harness uses auto-chosen batch size by default and respects explicit overrides."""
+    harness = SBISimulationHarness(
+        output_dir=str(tmp_path / "out"),
+        models_dir=str(tmp_path / "models"),
+        device="cpu",
+    )
+    seen_batch_sizes = []
+
+    monkeypatch.setattr(
+        sbi_simulation_harness,
+        "generate_training_data",
+        lambda prior, sim, n, dev: (torch.ones((10, 3)), torch.ones((10, 3))),
+    )
+    monkeypatch.setattr(
+        sbi_simulation_harness, "build_embedding_network", lambda *a, **kw: None
+    )
+
+    def fake_train_npe(**kwargs):
+        seen_batch_sizes.append(kwargs["training_batch_size"])
+        return object(), object()
+
+    monkeypatch.setattr(sbi_simulation_harness, "train_npe", fake_train_npe)
+    monkeypatch.setattr(harness, "save_trained_model", lambda *a, **kw: None)
+
+    bounds = [(1.0, 100.0), (0.05, 1.0), (1.0, 50.0)]
+    harness.train_or_load_posterior(
+        prior_bounds=bounds,
+        n_simulations=10000,
+        n_time_steps=3,
+        force_retrain=True,
+        verbose=False,
+    )
+    harness.train_or_load_posterior(
+        prior_bounds=bounds,
+        n_simulations=10000,
+        n_time_steps=3,
+        training_batch_size=256,
+        force_retrain=True,
+        verbose=False,
+    )
+    assert seen_batch_sizes == [128, 256]
+
+
+@pytest.mark.skipif(
+    not torch.backends.mps.is_available(), reason="MPS accelerator not available"
+)
+def test_mps_train_and_cross_device_reload(tmp_path):
+    """MPS training runs without device warnings and checkpoints reload onto CPU."""
+    models_dir = str(tmp_path / "models")
+    bounds = [(1.0, 100.0), (0.05, 1.0), (1.0, 50.0)]
+
+    mps_harness = SBISimulationHarness(
+        output_dir=str(tmp_path / "mps_out"),
+        models_dir=models_dir,
+        device=None,
+        random_seed=42,
+    )
+    assert mps_harness.device.type == "mps"
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        model_data = mps_harness.train_or_load_posterior(
+            prior_bounds=bounds,
+            n_simulations=100,
+            embedding_type="cnn",
+            n_time_steps=250,
+            max_num_epochs=2,
+            force_retrain=True,
+            verbose=False,
+        )
+    device_warnings = [
+        str(w.message)
+        for w in caught
+        if "device" in str(w.message).lower()
+        or "embedding net" in str(w.message).lower()
+    ]
+    assert device_warnings == []
+    assert model_data["training_batch_size"] == 64
+
+    cpu_harness = SBISimulationHarness(
+        output_dir=str(tmp_path / "cpu_out"),
+        models_dir=models_dir,
+        device="cpu",
+        random_seed=42,
+    )
+    reloaded = cpu_harness.load_trained_model("cnn", 100, 250, bounds)
+    assert reloaded is not None
+    assert reloaded["inference"]._device == "cpu"
+
+    result = cpu_harness.run_single_ricker_simulation(
+        sim_id=0,
+        true_params=torch.tensor([44.0, 0.3, 10.0]),
+        inference=reloaded["inference"],
+        posterior=reloaded["posterior"],
+        n_posterior_samples=50,
+        n_time_steps=250,
+    )
+    assert np.isfinite(result["mae"])
