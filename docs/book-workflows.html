@@ -474,14 +474,14 @@ div.csl-indent {
 <span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="dv">all:</span><span class="dt"> </span><span class="ch">$(</span><span class="dt">OUTPUT_DIR</span><span class="ch">)</span><span class="dt">/figures/correlation_heatmap.png</span></span>
 <span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="dv">$(OUTPUT_DIR)/data/demographics.csv $(OUTPUT_DIR)/data/meaningful_variables.csv:</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="dv">$(OUTPUT_DIR)/data/demographics.csv $(OUTPUT_DIR)/data/meaningful_variables.csv &amp;:</span></span>
 <span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="er">    </span><span class="ch">@</span><span class="fu">echo </span><span class="st">"Downloading data..."</span></span>
 <span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    mkdir -p <span class="ch">$(</span><span class="dt">OUTPUT_DIR</span><span class="ch">)</span>/data <span class="ch">$(</span><span class="dt">OUTPUT_DIR</span><span class="ch">)</span>/results <span class="ch">$(</span><span class="dt">OUTPUT_DIR</span><span class="ch">)</span>/figures</span>
 <span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    uv run python scripts/download_data.py <span class="ch">$(</span><span class="dt">OUTPUT_DIR</span><span class="ch">)</span>/data</span>
 <span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a><span class="dv">$(OUTPUT_DIR)/data/%_numerical.csv:</span><span class="dt"> </span><span class="ch">$(</span><span class="dt">OUTPUT_DIR</span><span class="ch">)</span><span class="dt">/data/%.csv</span></span>
 <span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="er">    </span><span class="ch">@</span><span class="fu">echo </span><span class="st">"Filtering </span><span class="ch">$*</span><span class="st"> data..."</span></span>
-<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    uv run python scripts/filter_data.py <span class="ch">$(</span><span class="dt">OUTPUT_DIR</span><span class="ch">)</span>/data</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    uv run python scripts/filter_data.py <span class="ch">$&lt;</span> <span class="ch">$@</span></span>
 <span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="dv">$(OUTPUT_DIR)/data/joined_data.csv:</span><span class="dt"> </span><span class="ch">$(</span><span class="dt">OUTPUT_DIR</span><span class="ch">)</span><span class="dt">/data/demographics_numerical.csv </span><span class="ch">$(</span><span class="dt">OUTPUT_DIR</span><span class="ch">)</span><span class="dt">/data/meaningful_variables_numerical.csv</span></span>
 <span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="er">    </span><span class="ch">@</span><span class="fu">echo </span><span class="st">"Joining data..."</span></span>
@@ -522,24 +522,18 @@ from bettercode.simple_workflow import filter_numerical_columns
 
 
 def main():
-    """Filter both datasets to numerical columns."""
-    if len(sys.argv) != 2:
-        print("Usage: python filter_data.py &lt;data_dir&gt;")
+    """Filter a dataset to numerical columns."""
+    if len(sys.argv) != 3:
+        print("Usage: python filter_data.py &lt;input_csv&gt; &lt;output_csv&gt;")
         sys.exit(1)
 
-    data_dir = Path(sys.argv[1])
+    input_path = Path(sys.argv[1])
+    output_path = Path(sys.argv[2])
 
-    # Filter meaningful variables
-    mv_df = pd.read_csv(data_dir / "meaningful_variables.csv", index_col=0)
-    mv_num = filter_numerical_columns(mv_df)
-    mv_num.to_csv(data_dir / "meaningful_variables_numerical.csv")
-    print(f"Filtered meaningful_variables: {mv_df.shape} -&gt; {mv_num.shape}")
-
-    # Filter demographics
-    demo_df = pd.read_csv(data_dir / "demographics.csv", index_col=0)
-    demo_num = filter_numerical_columns(demo_df)
-    demo_num.to_csv(data_dir / "demographics_numerical.csv")
-    print(f"Filtered demographics: {demo_df.shape} -&gt; {demo_num.shape}")
+    df = pd.read_csv(input_path, index_col=0)
+    df_num = filter_numerical_columns(df)
+    df_num.to_csv(output_path)
+    print(f"Filtered {input_path.stem}: {df.shape} -&gt; {df_num.shape}")
 
 
 if __name__ == "__main__":
@@ -552,23 +546,25 @@ if __name__ == "__main__":
 <span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="ex">Downloaded</span> meaningful_variables.csv <span class="er">(</span><span class="ex">522</span> rows<span class="kw">)</span></span>
 <span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="ex">Downloaded</span> demographics.csv <span class="er">(</span><span class="ex">522</span> rows<span class="kw">)</span></span>
 <span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="ex">Filtering</span> demographics data...</span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/filter_data.py ./output/data</span>
-<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="ex">Filtered</span> meaningful_variables: <span class="er">(</span><span class="ex">522,</span> 193<span class="kw">)</span> <span class="ex">-</span><span class="op">&gt;</span> <span class="er">(</span><span class="ex">522,</span> 193<span class="kw">)</span></span>
-<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="ex">Filtered</span> demographics: <span class="er">(</span><span class="ex">522,</span> 33<span class="kw">)</span> <span class="ex">-</span><span class="op">&gt;</span> <span class="er">(</span><span class="ex">522,</span> 28<span class="kw">)</span></span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="ex">Joining</span> data...</span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/join_data.py ./output/data</span>
-<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a><span class="ex">Meaningful</span> variables: <span class="er">(</span><span class="ex">522,</span> 193<span class="kw">)</span></span>
-<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="ex">Demographics:</span> <span class="er">(</span><span class="ex">522,</span> 28<span class="kw">)</span></span>
-<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a><span class="ex">Joined:</span> <span class="er">(</span><span class="ex">522,</span> 221<span class="kw">)</span></span>
-<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a><span class="ex">Computing</span> correlation...</span>
-<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/compute_correlation.py ./output/data ./output/results</span>
-<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a><span class="ex">Loaded</span> joined data: <span class="er">(</span><span class="ex">522,</span> 221<span class="kw">)</span></span>
-<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a><span class="ex">Saved</span> correlation matrix: <span class="er">(</span><span class="ex">221,</span> 221<span class="kw">)</span></span>
-<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a><span class="ex">Generating</span> heatmap...</span>
-<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/generate_heatmap.py ./output/results ./output/figures</span>
-<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a><span class="ex">Loaded</span> correlation matrix: <span class="er">(</span><span class="ex">221,</span> 221<span class="kw">)</span></span>
-<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a><span class="ex">Saved</span> heatmap to output/figures/correlation_heatmap.png</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>The rules that refer to specific files will only be triggered if the filename in question doesn’t exist, as we can see if we run the <em>make</em> command again:</p>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/filter_data.py ./output/data/demographics.csv ./output/data/demographics_numerical.csv</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="ex">Filtered</span> demographics: <span class="er">(</span><span class="ex">522,</span> 33<span class="kw">)</span> <span class="ex">-</span><span class="op">&gt;</span> <span class="er">(</span><span class="ex">522,</span> 28<span class="kw">)</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="ex">Filtering</span> meaningful_variables data...</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/filter_data.py ./output/data/meaningful_variables.csv ./output/data/meaningful_variables_numerical.csv</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="ex">Filtered</span> meaningful_variables: <span class="er">(</span><span class="ex">522,</span> 193<span class="kw">)</span> <span class="ex">-</span><span class="op">&gt;</span> <span class="er">(</span><span class="ex">522,</span> 193<span class="kw">)</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a><span class="ex">Joining</span> data...</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/join_data.py ./output/data</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a><span class="ex">Meaningful</span> variables: <span class="er">(</span><span class="ex">522,</span> 193<span class="kw">)</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a><span class="ex">Demographics:</span> <span class="er">(</span><span class="ex">522,</span> 28<span class="kw">)</span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a><span class="ex">Joined:</span> <span class="er">(</span><span class="ex">522,</span> 221<span class="kw">)</span></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a><span class="ex">Computing</span> correlation...</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/compute_correlation.py ./output/data ./output/results</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a><span class="ex">Loaded</span> joined data: <span class="er">(</span><span class="ex">522,</span> 221<span class="kw">)</span></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a><span class="ex">Saved</span> correlation matrix: <span class="er">(</span><span class="ex">221,</span> 221<span class="kw">)</span></span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a><span class="ex">Generating</span> heatmap...</span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/generate_heatmap.py ./output/results ./output/figures</span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a><span class="ex">Loaded</span> correlation matrix: <span class="er">(</span><span class="ex">221,</span> 221<span class="kw">)</span></span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a><span class="ex">Saved</span> heatmap to output/figures/correlation_heatmap.png</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>The rules that refer to specific files will only be triggered if the filename in question doesn’t exist or is older than its prerequisites, as we can see if we run the <em>make</em> command again:</p>
 <div class="sourceCode" id="cb10"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span>  make all</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="ex">make:</span> Nothing to be done for <span class="kw">`</span><span class="ex">all</span><span class="st">'.</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>However, if we delete the heatmap file and rerun the <em>make</em> command, then the <code>generate_heatmap</code> action will be triggered:</p>
@@ -604,12 +600,12 @@ Figure&nbsp;8.1: The execution graph for the simple example analysis workflow vi
 <p>There are a couple of additional benefits to using a workflow engine, which I will discuss in more detail in the context of a more complex workflow. The first is that they generally deal automatically with the storage of intermediate results (known as <em>caching</em> or <em>checkpointing</em>), which can help speed up execution when nothing has changed and allow continued execution if the process is interrupted. The second is that the workflow engine uses the execution graph to optimize the schedule of computations, only performing those operations that are actually needed. This is similar in spirit to the concept of <em>lazy execution</em> used by packages like <em>Polars</em>, in which the system optimizes computational efficiency by first analyzing the full computational graph.</p>
 <section id="general-purpose-versus-domain-specific-workflow-engines" class="level3" data-number="8.6.1">
 <h3 data-number="8.6.1" class="anchored" data-anchor-id="general-purpose-versus-domain-specific-workflow-engines"><span class="header-section-number">8.6.1</span> General-purpose versus domain-specific workflow engines</h3>
-<p>With the growth of data science within industry and research, there has been an explosion of new domain-general workflow management systems. There are also a number of domain-specific workflow engines that are specialized for particular kinds of data and workflows. Examples include <a href="https://galaxyproject.org/"><em>Galaxy</em></a> which is specialized for bioinformatics and genomics, and <a href="https://nipype.readthedocs.io/en/latest/index.html"><em>Nipype</em></a> which is specialized for neuroimaging analysis workflows. If your research community uses one of these then it’s worth exploring that engine as your first option, since it will probably be well supported within the community. However, a benefit of using a general-purpose engine is that they will often be better maintained and supported, and AI tools will likely have more examples to work from when generating new workflows.</p>
+<p>With the growth of data science within industry and research, there has been an explosion of new domain-general workflow management systems. There are also a number of domain-specific workflow engines that are specialized for particular kinds of data and workflows. Examples include <em>Galaxy</em> which is specialized for bioinformatics and genomics, and <em>Nipype</em> which is specialized for neuroimaging analysis workflows. If your research community uses one of these then it’s worth exploring that engine as your first option, since it will probably be well supported within the community. However, a benefit of using a general-purpose engine is that they will often be better maintained and supported, and AI tools will likely have more examples to work from when generating new workflows.</p>
 </section>
 </section>
 <section id="workflow-management-using-snakemake" class="level2" data-number="8.7">
 <h2 data-number="8.7" class="anchored" data-anchor-id="workflow-management-using-snakemake"><span class="header-section-number">8.7</span> Workflow management using Snakemake</h2>
-<p>I will use the <a href="https://snakemake.readthedocs.io/en/stable/"><em>Snakemake</em></a> workflow system for this example, which I chose for several reasons:</p>
+<p>I will use the <em>Snakemake</em> <span class="citation" data-cites="Mlder:2025aa">(<a href="#ref-Mlder:2025aa" role="doc-biblioref">Molder <em>et al.</em> 2025</a>)</span> workflow system for this example, which I chose for several reasons:</p>
 <ul>
 <li><p>It is a very well-established project that is actively maintained.</p></li>
 <li><p>It is Python-based, which makes it easy for Python users to grasp.</p></li>
@@ -689,10 +685,10 @@ Figure&nbsp;8.1: The execution graph for the simple example analysis workflow vi
 <p>By working backwards this way from the intended output, <em>Snakemake</em> can reconstruct the computational graph that we saw in <a href="#fig-simpleDAG" class="quarto-xref">Figure&nbsp;<span>8.1</span></a>. It then uses this graph to plan the computations that will be performed.</p>
 <section id="snakemake-scripts" class="level3" data-number="8.7.1">
 <h3 data-number="8.7.1" class="anchored" data-anchor-id="snakemake-scripts"><span class="header-section-number">8.7.1</span> <em>Snakemake</em> scripts</h3>
-<p>In order for <em>Snakemake</em> to execute each of our modules, we need to wrap those modules in a script that can use the configuration information from the config file. Here is an example of what the <a href="https://github.com/BetterCodeBetterScience/example-simpleworkflow/blob/main/snakemake_workflow/scripts/generate_heatmap.py">generate_heatmap.py</a> script would look like:</p>
+<p>In order for <em>Snakemake</em> to execute each of our modules, we need to wrap those modules in a script that can use the configuration information from the config file. Here is an example of what the script would look like:</p>
 <div class="sourceCode" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> bettercode.simple_workflow.visualization <span class="im">import</span> (</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> bettercode.simple_workflow <span class="im">import</span> (</span>
 <span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    generate_clustered_heatmap,</span>
 <span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a></span>
@@ -864,16 +860,16 @@ Figure&nbsp;8.1: The execution graph for the simple example analysis workflow vi
 <div class="sourceCode" id="cb25"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> uv run snakemake <span class="at">--sdm</span> conda <span class="at">--snakefile</span> /path/to/Snakefile <span class="at">-d</span> ./ <span class="at">--cores</span> 15</span>
 <span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="ex">Building</span> DAG of jobs...</span>
-<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a><span class="ex">Creating</span> <span class="pp">*</span>Conda<span class="pp">*</span> environment /path/to/snakemake_workflow/envs/simple.yml...</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a><span class="ex">Creating</span> Conda environment /path/to/snakemake_workflow/envs/simple.yml...</span>
 <span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a><span class="ex">Downloading</span> and installing remote packages.</span>
-<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a><span class="ex">Cleaning</span> up <span class="pp">*</span>Conda<span class="pp">*</span> package tarballs.</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a><span class="ex">Cleaning</span> up Conda package tarballs.</span>
 <span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a><span class="ex">Environment</span> for /path/to/snakemake_workflow/envs/simple.yml created <span class="er">(</span><span class="ex">location:</span> .snakemake/conda/0f65d58d0ced6388a583c7e1b77c240e_<span class="kw">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>It then uses this environment to execute the code. It’s worth nothing that this will leave the <em>Conda</em> environment in place within the hidden <code>.snakemake</code> directory, which can take up a significant amount of disk space if there are a lot of dependencies.</p>
 </section>
 <section id="reproducible-environments-with-containers" class="level3" data-number="8.7.4">
 <h3 data-number="8.7.4" class="anchored" data-anchor-id="reproducible-environments-with-containers"><span class="header-section-number">8.7.4</span> Reproducible environments with containers</h3>
 <p>As I discussed in Chapter 6, software containers are increasingly used as a means for creating reproducible software environments. <em>Snakemake</em> has built-in support for the <em>Apptainer</em> container tool, which is available for Linux and installed on most high-performance computing systems, but unfortunately not easily usable on Mac or Windows systems. Here I will show an example of a containerized version of the simple workflow above, running on my local Linux system.</p>
-<p>Using containers is easiest if you can find an existing Docker container that contains all of the necessary dependencies for your code. Fortunately there is a large number of containers available via the <a href="https://hub.docker.com/">Docker Hub</a>, and given the simple dependencies that our workflow requires, I was easily able to find <a href="https://hub.docker.com/layers/jupyter/scipy-notebook/x86_64-ubuntu-22.04/images/sha256-3b37958b7b31ce94c3027d7c83c98fc16acfe166fab2de2f62ae54c50e59aed3">a container</a> containing the necessary packages. I added this to my <code>config.yaml</code> file:</p>
+<p>Using containers is easiest if you can find an existing Docker container that contains all of the necessary dependencies for your code. Fortunately there is a large number of containers available via the <em>Docker Hub</em>, and given the simple dependencies that our workflow requires, I was easily able to find a container that included the necessary packages. I added this to my <code>config.yaml</code> file:</p>
 <div class="sourceCode" id="cb26"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Container image (used with --sdm apptainer)</span></span>
 <span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="fu">container</span><span class="kw">:</span><span class="at"> </span><span class="st">"docker://jupyter/scipy-notebook:x86_64-ubuntu-22.04"</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>and also added the definition to my <code>Snakemake</code>:</p>
@@ -889,7 +885,7 @@ Figure&nbsp;8.1: The execution graph for the simple example analysis workflow vi
 </section>
 <section id="best-practices-for-snakemake-workflows" class="level3" data-number="8.7.5">
 <h3 data-number="8.7.5" class="anchored" data-anchor-id="best-practices-for-snakemake-workflows"><span class="header-section-number">8.7.5</span> Best practices for <em>Snakemake</em> workflows</h3>
-<p>The <em>Snakemake</em> team has published a set of <a href="https://snakemake.readthedocs.io/en/stable/snakefiles/best_practices.html">best practices</a> for the creation of <em>Snakemake</em> workflows, some of which I will outline here, along with one of my own (the first). Also note that the <em>Snakemake</em> output refers to <code>singularity</code>, which is the predecessor to the <em>Apptainer</em> project.</p>
+<p>The <em>Snakemake</em> team has published a set of best practices for the creation of <em>Snakemake</em> workflows<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>, some of which I will outline here, along with one of my own (the first). Also note that the <em>Snakemake</em> output refers to <code>singularity</code>, which is the predecessor to the <em>Apptainer</em> project.</p>
 <section id="using-a-working-directory" class="level4" data-number="8.7.5.1">
 <h4 data-number="8.7.5.1" class="anchored" data-anchor-id="using-a-working-directory"><span class="header-section-number">8.7.5.1</span> Using a working directory</h4>
 <p>By default <em>Snakemake</em> looks for a <code>Snakefile</code> in the current directory, so it’s tempting to run the workflow from the code repository. However, <em>Snakemake</em> creates a directory called <code>.snakemake</code> to store metadata in the directory where the workflow is run, which one generally doesn’t want to mix with the code. Thus, it’s best to run the command using the <code>--snakefile</code> directive to point to the <code>Snakefile</code> located in the code directory, and setting the working directory to the intended output directory using the <code>-d</code> flag. This will fail if you run the command from a location other than the source folder if the paths in the snakemake rules are specified using relative paths, like this:</p>
@@ -901,7 +897,7 @@ Figure&nbsp;8.1: The execution graph for the simple example analysis workflow vi
 </section>
 <section id="workflow-organization" class="level4" data-number="8.7.5.2">
 <h4 data-number="8.7.5.2" class="anchored" data-anchor-id="workflow-organization"><span class="header-section-number">8.7.5.2</span> Workflow organization</h4>
-<p>There is a <a href="https://snakemake.readthedocs.io/en/stable/snakefiles/deployment.html#distribution-and-reproducibility">standard format</a> for the organization of <em>Snakemake</em> workflow directories, which one should follow when developing new workflows.</p>
+<p>There is a standard format for the organization of <em>Snakemake</em> workflow directories<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a>, which one should follow when developing new workflows.</p>
 </section>
 <section id="snakefile-formatting" class="level4" data-number="8.7.5.3">
 <h4 data-number="8.7.5.3" class="anchored" data-anchor-id="snakefile-formatting"><span class="header-section-number">8.7.5.3</span> <code>Snakefile</code> formatting</h4>
@@ -970,7 +966,7 @@ Figure&nbsp;8.1: The execution graph for the simple example analysis workflow vi
 <p>Using this information we could reconstruct the DAG for the workflow, or identify the specific files that went into generating each other file.</p>
 <section id="generating-a-prov-representation-from-snakemake" class="level4" data-number="8.7.7.1">
 <h4 data-number="8.7.7.1" class="anchored" data-anchor-id="generating-a-prov-representation-from-snakemake"><span class="header-section-number">8.7.7.1</span> Generating a PROV representation from Snakemake</h4>
-<p>As I mentioned in the chapter on data management, there is a emerging standard for representation of provenance information, known as <em>PROV</em>. Although <em>Snakemake</em> does not directly support the generation of <em>PROV</em> representations, there is a package called <a href="https://pypi.org/project/makeprov/"><em>makeprov</em></a> that can generate a <em>PROV</em> representation from a <em>Snakemake</em> workflow. After running our workflow and installing the <em>makeprov</em> package, we simply need to run the <code>snakemake.makeprov</code> command to generate the PROV output from within the working directory of the workflow (where the .snakemake directory is located). Since I stored the <em>Snakemake</em> output to a separate directory, I need to be able to run the command from that directory but use the virtual environment from our code directory, which I can do by setting an environment variable (<code>CURDIR</code>) and then using that as the <code>uv</code> project:</p>
+<p>As I mentioned in the chapter on data management, there is a emerging standard for representation of provenance information, known as <em>PROV</em>. Although <em>Snakemake</em> does not directly support the generation of <em>PROV</em> representations, there is a package called <em>makeprov</em> that can generate a <em>PROV</em> representation from a <em>Snakemake</em> workflow. After running our workflow and installing the <em>makeprov</em> package, we simply need to run the <code>makeprov.snakemake</code> command to generate the PROV output from within the working directory of the workflow (where the .snakemake directory is located). Since I stored the <em>Snakemake</em> output to a separate directory, I need to be able to run the command from that directory but use the virtual environment from our code directory, which I can do by setting an environment variable (<code>CURDIR</code>) and then using that as the <code>uv</code> project:</p>
 <div class="sourceCode" id="cb37"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> export CURDIR=<span class="va">$PWD</span></span>
 <span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> cd /path/to/snakemake/output</span>
 <span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> uv run <span class="at">--project</span> <span class="va">${CURDIR}</span> python <span class="at">-m</span> makeprov.snakemake <span class="at">--</span> <span class="at">--snakefile</span> <span class="va">${CURDIR}</span>/Snakefile <span class="at">--cores</span> 1  <span class="at">--nolock</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
@@ -1004,25 +1000,25 @@ Figure&nbsp;8.1: The execution graph for the simple example analysis workflow vi
 </section>
 <section id="scaling-to-a-complex-workflow" class="level2" data-number="8.8">
 <h2 data-number="8.8" class="anchored" data-anchor-id="scaling-to-a-complex-workflow"><span class="header-section-number">8.8</span> Scaling to a complex workflow</h2>
-<p>We now turn to a more realistic and complex scientific data analysis workflow. For this example I will use an analysis of single-cell RNA-sequencing data to determine how gene expression in immune system cells changes with age. This analysis will utilize a <a href="https://cellxgene.cziscience.com/collections/dde06e0f-ab3b-46be-96a2-a8082383c4a1">large openly available dataset</a> that includes data from 982 people comprising about 1.3 million peripheral blood mononuclear cells (i.e.&nbsp;white blood cells) for about 35K transcripts. I chose this particular example for several reasons:</p>
+<p>We now turn to a more realistic and complex scientific data analysis workflow. For this example I will use an analysis of single-cell RNA-sequencing data to determine how gene expression in immune system cells changes with age. This analysis will utilize a large openly available dataset<a href="#fn4" class="footnote-ref" id="fnref4" role="doc-noteref"><sup>4</sup></a> that includes data from 982 people comprising about 1.3 million peripheral blood mononuclear cells (i.e.&nbsp;white blood cells) for about 35K transcripts. I chose this particular example for several reasons:</p>
 <ul>
 <li><p>It is a realistic example of a workflow that a researcher might actually perform.</p></li>
 <li><p>It has a large enough sample size to provide a robust answer to our scientific question.</p></li>
 <li><p>The data are large enough to call for a real workflow management scheme, but small enough to be processed on a single laptop (assuming it has decent memory).</p></li>
 <li><p>The workflow has many different steps, some of which can take a significant amount of time (over one hour)</p></li>
-<li><p>There is an established Python library (<a href="https://scanpy.readthedocs.io/en/stable/"><em>scanpy</em></a>) that implements the necessary workflow components.</p></li>
+<li><p>There is an established Python library (<em>scanpy</em>) that implements the necessary workflow components.</p></li>
 <li><p>It’s an example outside of my own research domain, to help demonstrate the applicability of the book’s ideas across a broader set of data types.</p></li>
 </ul>
 <p>I will use this example to show how to move from a monolithic analysis script to a well-structured and usable workflow that meets most of the desired features described above.</p>
 </section>
 <section id="starting-point-one-huge-notebook" class="level2" data-number="8.9">
 <h2 data-number="8.9" class="anchored" data-anchor-id="starting-point-one-huge-notebook"><span class="header-section-number">8.9</span> Starting point: One huge notebook</h2>
-<p>I developed the initial version of this workflow as many researchers would: by creating a <em>Jupyter</em> notebook that implements the entire workflow, which can be found <a href="https://github.com/BetterCodeBetterScience/example-rnaseq/blob/main/notebooks/immune_scrnaseq_2_preprocess.ipynb">here</a>. The total execution time for this notebook is about two hours on an M3 Max Macbook Pro.</p>
+<p>I developed the initial version of this workflow as many researchers would: by creating a <em>Jupyter</em> notebook that implements the entire workflow<a href="#fn5" class="footnote-ref" id="fnref5" role="doc-noteref"><sup>5</sup></a>. The total execution time for this notebook was about two hours on an M3 Max Macbook Pro.</p>
 <section id="the-problem-of-in-place-operations" class="level3" data-number="8.9.1">
 <h3 data-number="8.9.1" class="anchored" data-anchor-id="the-problem-of-in-place-operations"><span class="header-section-number">8.9.1</span> The problem of in-place operations</h3>
 <p>What I found as I developed the workflow was that I increasingly ran into problems that arose because the state of particular objects had changed. This occurred for two reasons at different points. In some cases it occurred because I saved a new version of the object to the same name, resulting in an object with different structure than before. Second, and more insidiously, it occurred when an object passed into a function was modified by the function internally. This is known as an <em>in-place</em> operation, in which a function modifies an object directly rather than returning a new object that can be assigned to a variable.</p>
 <p>In-place operations can make code particularly difficult to debug in the context of a <em>Jupyter</em> notebook, because it’s a case where out-of-order execution can result in very confusing results or errors, since the changes that were made in-place may not be obvious. For this reason, I generally avoid any kind of in-place operations if possible. Rather, any function should immediately create a copy of the object that was passed in, and then do its work on that copy, returning at the end of the function for assignment to a new variable. One can then re-assign it to the same variable name if desired, which is more transparent than an in-place operation but still makes the workflow dependent on the exact state of execution and can lead to confusion when debugging. Some packages allow a feature called “copy-on-write” which defers actually copying the data in memory until it is actually modified, which can make copying more efficient; this feature has become the default in <em>pandas</em> as of version 3.0.</p>
-<p>If one must modify objects in-place, then it is good practice to announce this loudly. The loudest way to do this would be to put “inplace” in the function name. Another cleaner but less loud way is through conventions regarding function naming; for example, in <em>PyTorch</em> it is a convention that any function that ends with an underscore (e.g.&nbsp;<code>tensor.mul_(x)</code>) performs an in-place operation whereas the same function without the underscore (<code>tensor.mul(x)</code>) returns a new object. Another way that some packages enable explicit in-place operations is through a function argument (e.g.&nbsp;<code>inplace=True</code> in <em>pandas</em>), though this is being phased out from many functions in <em>pandas</em> because “It is generally seen (at least by several <em>pandas</em> maintainers and educators) as bad practice and often unnecessary” (<a href="https://pandas.pydata.org/pdeps/0008-inplace-methods-in-pandas.html">PDEP-8</a>).</p>
+<p>If one must modify objects in-place, then it is good practice to announce this loudly. The loudest way to do this would be to put “inplace” in the function name. Another cleaner but less loud way is through conventions regarding function naming; for example, in <em>PyTorch</em> it is a convention that any function that ends with an underscore (e.g.&nbsp;<code>tensor.mul_(x)</code>) performs an in-place operation whereas the same function without the underscore (<code>tensor.mul(x)</code>) returns a new object. Another way that some packages enable explicit in-place operations is through a function argument (e.g.&nbsp;<code>inplace=True</code> in <em>pandas</em>), though this is being phased out from many functions in <em>pandas</em> because “It is generally seen (at least by several <em>pandas</em> maintainers and educators) as bad practice and often unnecessary”.<a href="#fn6" class="footnote-ref" id="fnref6" role="doc-noteref"><sup>6</sup></a></p>
 <p>One way to prevent in-place operations altogether is to use data types that are <em>immutable</em>, meaning that they can’t be changed once created. This is one of the central principles in <em>functional programming</em> languages (such as Haskell), where all data types are immutable, such that one is required to create a new object any time data are modified. Some native data types in Python are immutable (such as tuples and frozensets), and some data science packages also provide immutable data types; in particular, the <em>JAX</em> package (for high-performance numerical computation and machine learning) implements immutable numerical arrays.</p>
 </section>
 <section id="converting-from-jupyter-notebook-to-a-runnable-python-script" class="level3" data-number="8.9.2">
@@ -1073,7 +1069,7 @@ Figure&nbsp;8.1: The execution graph for the simple example analysis workflow vi
 <li><p>Build it from scratch</p></li>
 <li><p>Use an existing workflow engine</p></li>
 </ul>
-<p>While there may sometimes be good reasons to build a workflow from scratch (and I actually did so in developing this chapter <a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>), one’s first inclination should always be to see whether there is an existing workflow engine that can solve the problem.</p>
+<p>While there may sometimes be good reasons to build a workflow from scratch (and I actually did so in developing this chapter <a href="#fn7" class="footnote-ref" id="fnref7" role="doc-noteref"><sup>7</sup></a>), one’s first inclination should always be to see whether there is an existing workflow engine that can solve the problem.</p>
 </section>
 <section id="managing-a-complex-workflow-with-snakemake" class="level2" data-number="8.12">
 <h2 data-number="8.12" class="anchored" data-anchor-id="managing-a-complex-workflow-with-snakemake"><span class="header-section-number">8.12</span> Managing a complex workflow with Snakemake</h2>
@@ -1154,7 +1150,7 @@ Figure&nbsp;8.2: The execution graph for the RNA-seq analysis workflow visualize
 <p>I will leave the question of analytic accuracy to be addressed in the following chapter on validation. Here I will focus primarily on unit testing of workflow components and integration testing using a minimal test dataset.</p>
 <section id="generating-tests-using-ai-agents" class="level3" data-number="8.13.1">
 <h3 data-number="8.13.1" class="anchored" data-anchor-id="generating-tests-using-ai-agents"><span class="header-section-number">8.13.1</span> Generating tests using AI agents</h3>
-<p>Because I didn’t use test-driven development to generate this workflow, I was faced with the task of having to generate a substantial amount of testing code for the completed workflow. To get a feel for the scale, the source code for our RNA-seq analysis contained 83 functions defined across 13 files. In total these files included 3,239 lines, though there are actually many fewer lines of code, since many lines are blank or contain comments. In addition many individual commands are split across lines to increase readability. Using the <a href="https://radon.readthedocs.io/en/latest/"><em>radon</em></a> package for source code analysis, we can compute the <em>logical lines of code</em>, which is the number of executable statements:</p>
+<p>Because I didn’t use test-driven development to generate this workflow, I was faced with the task of having to generate a substantial amount of testing code for the completed workflow. To get a feel for the scale, the source code for our RNA-seq analysis contained 83 functions defined across 13 files. In total these files included 3,239 lines, though there are actually many fewer lines of code, since many lines are blank or contain comments. In addition many individual commands are split across lines to increase readability. Using the <em>radon</em> package for source code analysis, we can compute the <em>logical lines of code</em>, which is the number of executable statements:</p>
 <div class="sourceCode" id="cb44"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span>  uv run radon raw <span class="pp">*</span>.py <span class="kw">|</span> <span class="fu">awk</span> <span class="st">'/LLOC:/ {sum += $2} END {print sum}'</span></span>
 <span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a><span class="ex">1038</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Thus, we need to generate tests for 83 functions comprising more than 1000 statements! As I discussed in Chapter 4, we can use AI tools to help generate test code, though this code <em>must</em> be examined in detail by a knowledgeable human in order to ensure that the tests adequately exercise the relevant functions.</p>
@@ -1186,7 +1182,7 @@ This dataset should be saved to tests/data/testdata.h5ad.
 <section id="avoiding-the-happy-path" class="level3" data-number="8.13.2">
 <h3 data-number="8.13.2" class="anchored" data-anchor-id="avoiding-the-happy-path"><span class="header-section-number">8.13.2</span> Avoiding the happy path</h3>
 <p>Because it is essential for AI-generated tests to be assessed by a knowledgeable human, I proceeded to read all of the tests that had been generated by the agent. Fortunately they were all easily readable and clearly named, which made it relatively easy to see some potential problems right away. Several kinds of issues arose.</p>
-<p>Because AI agents have a strong tendency to generate tests that pass, they will sometimes miss potential problems - this is commonly referred to as following the “happy path”. Several of the tests performed very minimal checking of outputs that would miss potential problems. For example, it generated the following test which, according to its name, should test whether a PCA embedding is generated using the <em>harmonypy</em> package:</p>
+<p>Because AI agents have a strong tendency to generate tests that pass, they will sometimes miss potential problems - this is commonly referred to as following the “happy path”, meaning that the tests avoid the situations where problems actually occur. Several of the tests performed very minimal checking of outputs that would miss potential problems. For example, it generated the following test which, according to its name, should test whether a PCA embedding is generated using the <em>harmonypy</em> package:</p>
 <div class="sourceCode" id="cb46"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_creates_harmony_embedding(<span class="va">self</span>, adata_with_pca):</span>
 <span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>        <span class="co">"""Test that Harmony creates a new embedding."""</span></span>
 <span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>        adata, use_rep <span class="op">=</span> run_harmony_integration(adata_with_pca.copy())</span>
@@ -1248,7 +1244,9 @@ Break the code on purpose and see if the tests catch it. That’s a powerful way
 <li><p>Proper processing of input lists with a range of inputs</p></li>
 </ul>
 <p>These are all good applications of property-based testing because they focus on invariant features that should be true regardless of the inputs (i.e.&nbsp;the same input should always generate the same hash, or loading a serialized dataset should return the same values as the original). I further pushed it to identify plausible candidates for testing of the effects of numerical edge cases, such as division by zero, which is another valuable use case for property-based testing. This paid off when the property-based tests generated by the agent identified a bug that had not been caught by the previous tests:</p>
-<pre class="text"><code>The property-based test found a real bug! The prepare_enrichr_plot_data function produces infinity when computing -log10(0) for zero p-values. The GSEA version handles this with + 1e-10, but the Enrichr version doesn't.</code></pre>
+<blockquote class="blockquote">
+<p>The property-based test found a real bug! The prepare_enrichr_plot_data function produces infinity when computing -log10(0) for zero p-values. The GSEA version handles this with + 1e-10, but the Enrichr version doesn’t.</p>
+</blockquote>
 <p>This highlights the utility of property-based testing alongside standard unit tests.</p>
 
 
@@ -1257,6 +1255,9 @@ Break the code on purpose and see if the tests catch it. That’s a powerful way
 <section id="bibliography" class="level1 unnumbered">
 <h1 class="unnumbered">References</h1>
 <div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" data-line-spacing="2" role="list">
+<div id="ref-Mlder:2025aa" class="csl-entry" role="listitem">
+Molder, F., Jablonski, K., Letcher, B., … Kˆster, J. (2025). Sustainable data analysis with snakemake. <em>F1000Research</em>, <strong>10</strong>(33). doi:<a href="https://doi.org/10.12688/f1000research.29032.3">10.12688/f1000research.29032.3</a>
+</div>
 <div id="ref-Visser:2023aa" class="csl-entry" role="listitem">
 Visser, C. de, Johansson, L. F., Kulkarni, P., … Niehues, A. (2023). <a href="https://doi.org/10.1371/journal.pcbi.1011369">Ten quick tips for building FAIR workflows</a>. <em>PLoS Comput Biol</em>, <strong>19</strong>(9), e1011369.
 </div>
@@ -1269,7 +1270,12 @@ Wilkinson, S. R., Aloqalaa, M., Belhajjame, K., … Goble, C. (2025). <a href="h
 <hr>
 <ol>
 <li id="fn1"><p>The full set of scripts can be found at github.com/BetterCodeBetterScience/example-simpleworkflow/tree/main/make_workflow/scripts<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn2"><p>see github.com/BetterCodeBetterScience/example-rnaseq/blob/main/checkpointed_workflow/run_workflow.py<a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2"><p>snakemake.readthedocs.io/en/stable/snakefiles/best_practices.html<a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn3"><p>snakemake.readthedocs.io/en/stable/snakefiles/deployment.html#distribution-and-reproducibility<a href="#fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn4"><p>cellxgene.cziscience.com/collections/dde06e0f-ab3b-46be-96a2-a8082383c4a1<a href="#fnref4" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn5"><p>github.com/BetterCodeBetterScience/example-rnaseq/blob/main/notebooks/immune_scrnaseq_2_preprocess.ipynb<a href="#fnref5" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn6"><p>pandas.pydata.org/pdeps/0008-inplace-methods-in-pandas.html<a href="#fnref6" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn7"><p>see github.com/BetterCodeBetterScience/example-rnaseq/blob/main/checkpointed_workflow/run_workflow.py<a href="#fnref7" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>
 </section>
 
