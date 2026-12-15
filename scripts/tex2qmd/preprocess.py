@@ -75,6 +75,38 @@ def unwrap_noindent(tex: str) -> str:
     return _NOINDENT_BARE.sub("", tex)
 
 
+# `\principle{name}{rule}` is a book-specific macro defined in designchanges.sty
+# (bold name + italic quoted rule); pandoc silently drops unknown macros and
+# their arguments unless expanded beforehand.
+_PRINCIPLE = re.compile(r"\\principle[ \t]*\{")
+
+
+def expand_principles(tex: str) -> str:
+    """Expand ``\\principle{name}{rule}`` macros into bold-name + italic-quote LaTeX."""
+    pos = 0
+    while (match := _PRINCIPLE.search(tex, pos)) is not None:
+        close1 = _matching_brace(tex, match.end() - 1)
+        if close1 < 0:
+            pos = match.end()
+            continue
+        open2 = close1 + 1
+        while open2 < len(tex) and tex[open2] in " \t\r\n":
+            open2 += 1
+        if open2 >= len(tex) or tex[open2] != "{":
+            pos = close1 + 1
+            continue
+        close2 = _matching_brace(tex, open2)
+        if close2 < 0:
+            pos = open2 + 1
+            continue
+        name = tex[match.end() : close1]
+        rule = tex[open2 + 1 : close2]
+        expanded = f"\\textbf{{{name}:}} \\textit{{``{rule}''}}"
+        tex = tex[: match.start()] + expanded + tex[close2 + 1 :]
+        pos = match.start() + len(expanded)
+    return tex
+
+
 # `fullbox` is a book-specific environment, so pandoc keeps it as a `::: fullbox`
 # div and discards its optional `[title]`. Moving the title into the body as a
 # tokenized paragraph lets pandoc render its markup (`\textit{...}`, `\texttt{...}`).

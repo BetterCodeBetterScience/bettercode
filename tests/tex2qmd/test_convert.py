@@ -53,3 +53,17 @@ def test_convert_chapter_keeps_noindent_prose(tmp_path):
     tex = "\\noindent{The \\textit{hash} uniquely names the commit.}\n"
     qmd, _ = convert_chapter(tex, tmp_path, 1)
     assert "The *hash* uniquely names the commit." in qmd
+
+
+@pytest.mark.skipif(shutil.which("pandoc") is None, reason="pandoc not installed")
+def test_convert_chapter_renders_principle_macro(tmp_path):
+    """Book-specific \\principle{name}{rule} macros render instead of being dropped."""
+    tex = (
+        "\\subsubsection{Naming things well}\n\n"
+        "\\principle{Consistency}{Each concept should be represented by a single, unique name.}\n\n"
+        "Follow-up paragraph.\n"
+    )
+    qmd, _ = convert_chapter(tex, tmp_path, 3)
+    assert "**Consistency:**" in qmd
+    assert "Each concept should be represented by a single, unique name." in qmd
+    assert "Follow-up paragraph." in qmd

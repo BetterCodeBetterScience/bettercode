@@ -1,6 +1,7 @@
 import pytest
 
 from tex2qmd.preprocess import (
+    expand_principles,
     mark_box_titles,
     parse_listing_options,
     render_code_block,
@@ -211,3 +212,19 @@ def test_resolve_inputs_skips_commented_input_inside_fragment(tmp_path):
     """A commented-out \\input within an included file is not resolved either."""
     (tmp_path / "outer.tex").write_text("outer\n% \\input{missing}\nend")
     assert resolve_inputs("\\input{outer}", tmp_path) == "outer\nend"
+
+
+def test_expand_principles_rewrites_macro():
+    """\\principle{name}{rule} expands to bold name and italic quoted rule."""
+    tex = "\\principle{Consistency}{Each concept should have a single name.}"
+    assert expand_principles(tex) == (
+        "\\textbf{Consistency:} \\textit{``Each concept should have a single name.''}"
+    )
+
+
+def test_expand_principles_handles_nested_braces():
+    """Nested LaTeX formatting inside \\principle arguments is preserved."""
+    tex = "\\principle{Clarity}{Use \\texttt{snake\\_case} for variables.}"
+    assert expand_principles(tex) == (
+        "\\textbf{Clarity:} \\textit{``Use \\texttt{snake\\_case} for variables.''}"
+    )

@@ -28,6 +28,7 @@ from tex2qmd.postprocess import (  # noqa: E402
     rewrite_tables,
 )
 from tex2qmd.preprocess import (  # noqa: E402
+    expand_principles,
     extract_listings,
     mark_box_titles,
     resolve_inputs,
@@ -77,6 +78,7 @@ def convert_chapter(tex: str, base_dir: Path, chapter: int) -> tuple[str, list[s
     tex, pdfs = rewrite_includegraphics(tex)
     tex, blocks = extract_listings(tex, base_dir)
     tex = unwrap_noindent(tex)
+    tex = expand_principles(tex)
     tex = mark_box_titles(tex, chapter)
     md = run_pandoc(tex)
     qmd = reinsert_code_blocks(md, blocks)
