@@ -103,7 +103,7 @@ def main(chunking_factor: int = 1) -> None:
 
             # Run parallel version
             result_parallel, time_parallel, _ = run_parallel(
-                grid_size, ncores=n_cores, chunking_factor=chunking_factor
+                grid_size, nworkers=n_cores, chunking_factor=chunking_factor
             )
             n_chunks = get_n_chunks(height, n_cores, chunking_factor)
             print(

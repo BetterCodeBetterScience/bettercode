@@ -73,7 +73,7 @@ def main() -> None:
             print(f"\n  {n_cores} cores, {n_chunks} chunks:")
 
             result_parallel, time_parallel, _ = run_parallel(
-                grid_size, ncores=n_cores, chunking_factor=chunking_factor
+                grid_size, nworkers=n_cores, chunking_factor=chunking_factor
             )
 
             speedup = time_serial / time_parallel
@@ -131,7 +131,7 @@ def main() -> None:
     ax1.legend(title='Chunking Factor')
 
     plt.tight_layout()
-    save_fig(fig, 'chunking', CHAPTER, basedir=IMAGE_DIR)
+    save_fig(fig1, 'chunking', CHAPTER, basedir=IMAGE_DIR)
 
     plt.close(fig1)
 

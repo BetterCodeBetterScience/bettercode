@@ -70,12 +70,14 @@ section "LISTING 8: Checking status after save"
 echo '$ datalad status'
 datalad status
 
+section "LISTING 9: Using datalad run (and git log -1)"
 # Reset back one commit so data/demographics.csv still contains the Motivation
 # columns before demonstrating `datalad run` (otherwise modify_data.py is a no-op
 # and `datalad run` has no modification to save).
-git reset --hard HEAD~1 >/dev/null
-
-section "LISTING 9: Using datalad run (and git log -1)"
+echo '# revert the manual commit above so the file is back in its original state'
+echo '$ git reset --hard HEAD~1'
+git reset --hard HEAD~1
+echo
 echo "\$ datalad run -i data/demographics.csv -o data/demographics.csv -- uv run --project ${REPO_ROOT} python ${MODIFY_SCRIPT} data/demographics.csv"
 datalad run -i data/demographics.csv -o data/demographics.csv -- \
     uv run --project "${REPO_ROOT}" python "${MODIFY_SCRIPT}" data/demographics.csv

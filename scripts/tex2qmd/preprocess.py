@@ -221,6 +221,13 @@ def _token(index: int) -> str:
     return f"\n\nTEX2QMDCODEBLOCK{index}\n\n"
 
 
+def gobble_lines(code: str, gobble: int) -> str:
+    """Strip up to ``gobble`` leading characters from each line (matches listings' gobble)."""
+    if gobble <= 0:
+        return code
+    return "\n".join(line[gobble:] if len(line) >= gobble else "" for line in code.split("\n"))
+
+
 def extract_listings(tex: str, base_dir: Path) -> tuple[str, list[str]]:
     """Replace all listings with tokens; return (text, fenced code blocks)."""
     blocks: list[str] = []
@@ -232,14 +239,16 @@ def extract_listings(tex: str, base_dir: Path) -> tuple[str, list[str]]:
         text = path.read_text()
         first = int(opts["firstline"]) if "firstline" in opts else None
         last = int(opts["lastline"]) if "lastline" in opts else None
-        code = unescape_listing_math(slice_lines(text, first, last))
+        gobble = int(opts["gobble"]) if "gobble" in opts else 0
+        code = unescape_listing_math(gobble_lines(slice_lines(text, first, last), gobble))
         blocks.append(render_code_block(code, language))
         return _token(len(blocks) - 1)
 
     def _inline_repl(match: re.Match[str]) -> str:
         opts = parse_listing_options(match.group("opts") or "")
         language = language_for_style(opts.get("style", ""))
-        code = unescape_listing_math(match.group("body").rstrip("\n"))
+        gobble = int(opts["gobble"]) if "gobble" in opts else 0
+        code = unescape_listing_math(gobble_lines(match.group("body").rstrip("\n"), gobble))
         blocks.append(render_code_block(code, language))
         return _token(len(blocks) - 1)
 

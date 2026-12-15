@@ -570,51 +570,51 @@ def main():
 
 
 # this is reduced down just to the code for the ch 10 dask performance demo
+if __name__ == "__main__":
+    import dask
+    import psutil
 
-import dask
-import psutil
+    available_gb = psutil.virtual_memory().available / (1024**3)
+    partition_size_gb = (
+        1.0  # Conservative estimate of in-memory partition size (dataset dependent)
+    )
+    safe_threads = max(
+        1, int(available_gb / partition_size_gb / 2)
+    )  # Use half of what we could
+    max_threads = 8
+    safe_threads = min(
+        safe_threads, psutil.cpu_count(), max_threads
+    )  # Cap at max_threads for safety
 
-available_gb = psutil.virtual_memory().available / (1024**3)
-partition_size_gb = (
-    1.0  # Conservative estimate of in-memory partition size (dataset dependent)
-)
-safe_threads = max(
-    1, int(available_gb / partition_size_gb / 2)
-)  # Use half of what we could
-max_threads = 8
-safe_threads = min(
-    safe_threads, psutil.cpu_count(), max_threads
-)  # Cap at max_threads for safety
+    print(f"Available memory: {available_gb:.1f} GB")
+    print(f"Using {safe_threads} threads (to limit concurrent partitions in memory)")
 
-print(f"Available memory: {available_gb:.1f} GB")
-print(f"Using {safe_threads} threads (to limit concurrent partitions in memory)")
+    # Load environment and configure paths
+    load_dotenv()
+    datadir_env = os.getenv("DATADIR")
+    if not datadir_env:
+        logger.error("DATADIR environment variable not set")
+        sys.exit(1)
 
-# Load environment and configure paths
-load_dotenv()
-datadir_env = os.getenv("DATADIR")
-if not datadir_env:
-    logger.error("DATADIR environment variable not set")
-    sys.exit(1)
+    datadir = Path(datadir_env)
+    orig_dir, preproc_dir = get_data_dirs(datadir)
 
-datadir = Path(datadir_env)
-orig_dir, preproc_dir = get_data_dirs(datadir)
+    import dask.dataframe as dd
 
-import dask.dataframe as dd
+    ddf = dd.read_parquet(preproc_dir / "*.parquet")
 
-ddf = dd.read_parquet(preproc_dir / "*.parquet")
+    # Parallel
+    start_time = time.time()
+    with dask.config.set(num_workers=safe_threads):
+        _ = ddf.groupby("PULocationID")["trip_distance"].mean().compute()
+    parallel_time = time.time() - start_time
+    print(f"Parallel ({safe_threads} threads): {parallel_time:.2f} seconds")
 
-# Parallel
-start_time = time.time()
-with dask.config.set(num_workers=safe_threads):
-    _ = ddf.groupby("PULocationID")["trip_distance"].mean().compute()
-parallel_time = time.time() - start_time
-print(f"Parallel ({safe_threads} threads): {parallel_time:.2f} seconds")
+    # Single-threaded
+    start_time = time.time()
+    with dask.config.set(scheduler="synchronous"):
+        _ = ddf.groupby("PULocationID")["trip_distance"].mean().compute()
+    single_time = time.time() - start_time
+    print(f"Single-threaded:         {single_time:.2f} seconds")
 
-# Single-threaded
-start_time = time.time()
-with dask.config.set(scheduler="synchronous"):
-    _ = ddf.groupby("PULocationID")["trip_distance"].mean().compute()
-single_time = time.time() - start_time
-print(f"Single-threaded:         {single_time:.2f} seconds")
-
-print(f"\nSpeedup: {single_time / parallel_time:.2f}x")
+    print(f"\nSpeedup: {single_time / parallel_time:.2f}x")

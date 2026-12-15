@@ -2,6 +2,7 @@ import pytest
 
 from tex2qmd.preprocess import (
     expand_principles,
+    gobble_lines,
     mark_box_titles,
     parse_listing_options,
     render_code_block,
@@ -228,3 +229,9 @@ def test_expand_principles_handles_nested_braces():
     assert expand_principles(tex) == (
         "\\textbf{Clarity:} \\textit{``Use \\texttt{snake\\_case} for variables.''}"
     )
+
+
+def test_gobble_lines_strips_leading_indent():
+    """gobble_lines drops leading characters from each line like LaTeX listings' gobble."""
+    code = "    import dask\n\n    x = 1\n        y = 2"
+    assert gobble_lines(code, 4) == "import dask\n\nx = 1\n    y = 2"

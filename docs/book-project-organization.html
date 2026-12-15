@@ -332,12 +332,12 @@ div.csl-indent {
 </header>
 
 
-<p>One of the keys to efficient software development is good project organization. Above all else, using a consistent organizational scheme makes development easier because it allows one to rely upon defaults rather than making decisions, and to rely upon shared assumptions rather than asking questions. In this chapter I will talk about various aspects of project organization and management. I will discuss the use of computational notebooks and ways to make them more amenable to a reproducible computational workflow, as well as when and how to move beyond notebooks. I will then discuss file and folder organization within a project. But I start with a broad overview of the goals of a scientific project, to motivate the rest of the discussion.</p>
+<p>One of the keys to efficient software development is good project organization. Above all else, using a consistent organizational scheme makes development easier because it allows one to rely upon defaults rather than making decisions, and to rely upon shared assumptions rather than asking questions. In this chapter I will talk about various aspects of project organization and management. I start with a broad overview of the goals of a scientific project, to motivate the rest of the discussion. I will then discuss file and folder organization within a project,followed by a discussion of the use of computational notebooks and ways to make them more amenable to a reproducible computational workflow, as well as when and how to move beyond notebooks. I end with a discussion of containers and documentation.</p>
 <section id="the-goals-of-a-scientific-software-project" class="level2" data-number="6.1">
 <h2 data-number="6.1" class="anchored" data-anchor-id="the-goals-of-a-scientific-software-project"><span class="header-section-number">6.1</span> The goals of a scientific software project</h2>
 <section id="it-needs-to-work" class="level3" data-number="6.1.1">
 <h3 data-number="6.1.1" class="anchored" data-anchor-id="it-needs-to-work"><span class="header-section-number">6.1.1</span> It needs to work</h3>
-<p>This might seem like an obvious point: In order for a software project to be useful, the software first and foremost needs to be written and to run successfully. However, the point may not be as obvious as it seems: In particular, many researchers can get stuck trying to plan and generate code that is as perfect as possible, and never actually generate code that runs well enough to solve their problem. Remember the Agile software development idea that we discussed in Chapter 3, which stresses the importance of “working software” over clean, well-documented code. This is not to say that we don’t want clean, well-documented code in the end; rather, it implies that we should first get something working that solves our problem (the “minimum viable product”), and once we have that we can then clean up, refactor, and document the code to help address the next goals. Don’t let the perfect be the enemy of the good!</p>
+<p>This might seem like an obvious point: In order for a software project to be useful, the software first and foremost needs to be written and to run successfully. However, the point may not be as obvious as it seems: In particular, many researchers can get stuck trying to plan and generate code that is as perfect as possible, and never actually generate code that runs well enough to solve their problem. Remember the Agile software development idea that we discussed in Chapter 3, which stresses the importance of “working software” over comprehensive documentation. This is not to say that we don’t want well-documented code in the end; rather, it implies that we should first get something working that solves our problem (the “minimum viable product”), and once we have that we can then clean up, refactor, and document the code to help address the next goals. Don’t let the perfect be the enemy of the good!</p>
 </section>
 <section id="it-needs-to-work-correctly" class="level3" data-number="6.1.2">
 <h3 data-number="6.1.2" class="anchored" data-anchor-id="it-needs-to-work-correctly"><span class="header-section-number">6.1.2</span> It needs to work correctly</h3>
@@ -364,7 +364,7 @@ div.csl-indent {
 <p>Having a consistent project organization scheme is key to making projects as easily understandable as possible. There is no single scheme that will be optimal for everyone, since different types of research may require different kinds of organizational schemes.</p>
 <section id="should-code-and-data-live-alongside-one-another" class="level3" data-number="6.2.1">
 <h3 data-number="6.2.1" class="anchored" data-anchor-id="should-code-and-data-live-alongside-one-another"><span class="header-section-number">6.2.1</span> Should code and data live alongside one another?</h3>
-<p>One important initial question is whether code and data should live within the same directory. This will often ride on the size of the data: If the data are small enough that they don’t cause space problems on the filesystem where the code lives, then it might make sense to include the data in a subdirectory within the project directory. I will discuss in a later chapter on Data Sharing whether one should share one’s data via Github; for this chapter I’ll focus on local organization.</p>
+<p>One important initial question is whether code and data should live within the same directory. This will often ride on the size of the data: If the data are small enough that they don’t cause space problems on the filesystem where the code lives, then it might make sense to include the data in a subdirectory within the project directory. I will discuss data sharing and appropriate repositories in Chapter 12; for this chapter I’ll focus on local organization.</p>
 <p>For my projects with datasets larger than a few gigabytes, I tend to keep data separate from code for the following reasons.</p>
 <ul>
 <li><p>For the projects that use our local high-performance computing system, we have a dedicated location on the file system where data are stored in a read-only way to prevent them from being changed inadvertently, and where they can be accessed by any user with permissions to access that particular dataset. Individual users keep their code in separate project directories and pull data from those shared directories.</p></li>
@@ -627,7 +627,7 @@ Always "Restart and Run All" before accepting the results of a notebook or commi
 <span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>      <span class="ex">2</span> x = 1</span>
 <span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="ex">----</span><span class="op">&gt;</span> 3 myfunc2<span class="er">(</span><span class="kw">)</span></span>
 <span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="ex">File</span> ~/Dropbox/code/coding_for_science/src/codingforscience/jupyter/myfunc2.py:2, in myfunc2<span class="er">(</span><span class="kw">)</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="ex">File</span> myfunc2.py:2, in myfunc2<span class="er">(</span><span class="kw">)</span></span>
 <span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>      <span class="ex">1</span> def myfunc2<span class="er">(</span><span class="kw">)</span><span class="bu">:</span></span>
 <span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="ex">----</span><span class="op">&gt;</span> 2     print<span class="er">(</span><span class="ex">x</span><span class="kw">)</span></span>
 <span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a></span>
@@ -766,12 +766,12 @@ Always "Restart and Run All" before accepting the results of a notebook or commi
 <span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a><span class="kw">RUN</span> <span class="ex">pip</span> install wonderwords==2.2.0</span>
 <span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Copy the Python script</span></span>
-<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a><span class="kw">COPY</span> random_sentence.py .</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a><span class="kw">COPY</span> docker-example/random_sentence.py .</span>
 <span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Set the entrypoint to run our script</span></span>
 <span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a><span class="kw">ENTRYPOINT</span> [<span class="st">"python"</span>, <span class="st">"random_sentence.py"</span>]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>The bold commands are specific Dockerfile commands. Of particular importance, <code>ENTRYPOINT</code> defines the command that will be run by default when the container is run. We can then build the image:</p>
-<div class="sourceCode" id="cb25"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span>  docker build <span class="at">-t</span> random-sentence-generator .</span>
+<div class="sourceCode" id="cb25"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span>  docker build <span class="at">-t</span> random-sentence-generator:1.0 .</span>
 <span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="ex">[+]</span> Building 0.0s <span class="er">(</span><span class="ex">9/9</span><span class="kw">)</span> <span class="ex">FINISHED</span>                      docker:desktop-linux</span>
 <span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a> <span class="ex">=</span><span class="op">&gt;</span> <span class="pp">[</span><span class="ss">internal</span><span class="pp">]</span> load build definition from Dockerfile                  0.0s</span>
 <span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a> <span class="ex">=</span><span class="op">&gt;</span> =<span class="op">&gt;</span> transferring dockerfile: 339B                                  0.0s</span>
@@ -782,7 +782,7 @@ Always "Restart and Run All" before accepting the results of a notebook or commi
 <span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a> <span class="ex">=</span><span class="op">&gt;</span> <span class="pp">[</span><span class="ss">internal</span><span class="pp">]</span> load build context                                     0.0s</span>
 <span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a> <span class="ex">=</span><span class="op">&gt;</span> =<span class="op">&gt;</span> transferring context: 89B                                      0.0s</span>
 <span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a> <span class="ex">=</span><span class="op">&gt;</span> CACHED <span class="pp">[</span><span class="ss">2/4</span><span class="pp">]</span> WORKDIR /app                                         0.0s</span>
-<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a> <span class="ex">=</span><span class="op">&gt;</span> CACHED <span class="pp">[</span><span class="ss">3/4</span><span class="pp">]</span> RUN pip install wonderwords==2.2.0.                  0.0s</span>
+<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a> <span class="ex">=</span><span class="op">&gt;</span> CACHED <span class="pp">[</span><span class="ss">3/4</span><span class="pp">]</span> RUN pip install wonderwords==2.2.0                   0.0s</span>
 <span id="cb25-13"><a href="#cb25-13" aria-hidden="true" tabindex="-1"></a> <span class="ex">=</span><span class="op">&gt;</span> CACHED <span class="pp">[</span><span class="ss">4/4</span><span class="pp">]</span> COPY random_sentence.py .                            0.0s</span>
 <span id="cb25-14"><a href="#cb25-14" aria-hidden="true" tabindex="-1"></a> <span class="ex">=</span><span class="op">&gt;</span> exporting to image                                                0.0s</span>
 <span id="cb25-15"><a href="#cb25-15" aria-hidden="true" tabindex="-1"></a> <span class="ex">=</span><span class="op">&gt;</span> =<span class="op">&gt;</span> exporting layers                                               0.0s</span>
@@ -791,7 +791,7 @@ Always "Restart and Run All" before accepting the results of a notebook or commi
 <p>We can now see it in the list of images obtained using <code>docker images</code>:</p>
 <div class="sourceCode" id="cb26"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span>  docker images</span>
 <span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="ex">REPOSITORY</span>                 TAG       IMAGE ID      CREATED        SIZE</span>
-<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a><span class="ex">random-sentence-generator</span>  latest    02794d11ad78  5 minutes ago  1.13GB</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a><span class="ex">random-sentence-generator</span>  1.0       02794d11ad78  5 minutes ago  1.13GB</span>
 <span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span>                     3.13.9    49bb15d4b6f6  2 weeks ago    1.12GB</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>We then run the container to execute the command:</p>
 <div class="sourceCode" id="cb27"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span>  docker run <span class="at">--rm</span> random-sentence-generator</span>
@@ -827,7 +827,7 @@ Always "Restart and Run All" before accepting the results of a notebook or commi
 </section>
 <section id="docstrings" class="level3" data-number="6.5.3">
 <h3 data-number="6.5.3" class="anchored" data-anchor-id="docstrings"><span class="header-section-number">6.5.3</span> Docstrings</h3>
-<p>A <em>docstring</em> is a form of documentation that is included as a multi-line string at the top of a Python function or class. There are two commonly used styles of docstrings: <em>NumPy</em> style, which is prevalent in scientific Python projects, and <em>Google</em> style, which is slightly more compact and more prevalent in general-purpose Python projects. As an example, let’s say we created a function to compute the effect size between two lists of numeric values. Here is the beginning of the function definition with a <em>NumPy</em> style docstring:</p>
+<p>A <em>docstring</em> is a form of documentation that is included as a multi-line string at the top of a Python function or class. There are two commonly used styles of docstrings: <em>NumPy</em> style, which is prevalent in scientific Python projects, and <em>Google</em> style, which is slightly more compact and more prevalent in general-purpose Python projects. As an example, let’s say we created a function to compute the effect size between two <em>NumPy</em> arrays. Here is the beginning of the function definition with a <em>NumPy</em> style docstring:</p>
 <div class="sourceCode" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> compute_effect_size(group_a: np.ndarray, group_b: np.ndarray, method: <span class="bu">str</span> <span class="op">=</span> <span class="st">"cohen_d"</span>) <span class="op">-&gt;</span> <span class="bu">float</span>:</span>
 <span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""</span></span>
 <span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="co">    Compute effect size between two groups.</span></span>
@@ -856,7 +856,7 @@ Always "Restart and Run All" before accepting the results of a notebook or commi
 <span id="cb28-26"><a href="#cb28-26" aria-hidden="true" tabindex="-1"></a><span class="co">    --------</span></span>
 <span id="cb28-27"><a href="#cb28-27" aria-hidden="true" tabindex="-1"></a><span class="co">    &gt;&gt;&gt; control = np.array([1.2, 1.5, 1.3])</span></span>
 <span id="cb28-28"><a href="#cb28-28" aria-hidden="true" tabindex="-1"></a><span class="co">    &gt;&gt;&gt; treatment = np.array([1.8, 2.1, 1.9])</span></span>
-<span id="cb28-29"><a href="#cb28-29" aria-hidden="true" tabindex="-1"></a><span class="co">    &gt;&gt;&gt; compute_effect_size(control, treatment)</span></span>
+<span id="cb28-29"><a href="#cb28-29" aria-hidden="true" tabindex="-1"></a><span class="co">    &gt;&gt;&gt; compute_effect_size(treatment, control)</span></span>
 <span id="cb28-30"><a href="#cb28-30" aria-hidden="true" tabindex="-1"></a><span class="co">    3.93</span></span>
 <span id="cb28-31"><a href="#cb28-31" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Here is the same function with a Google-style docstring:</p>
@@ -878,7 +878,7 @@ Always "Restart and Run All" before accepting the results of a notebook or commi
 <span id="cb29-16"><a href="#cb29-16" aria-hidden="true" tabindex="-1"></a><span class="co">    Examples:</span></span>
 <span id="cb29-17"><a href="#cb29-17" aria-hidden="true" tabindex="-1"></a><span class="co">        &gt;&gt;&gt; control = np.array([1.2, 1.5, 1.3])</span></span>
 <span id="cb29-18"><a href="#cb29-18" aria-hidden="true" tabindex="-1"></a><span class="co">        &gt;&gt;&gt; treatment = np.array([1.8, 2.1, 1.9])</span></span>
-<span id="cb29-19"><a href="#cb29-19" aria-hidden="true" tabindex="-1"></a><span class="co">        &gt;&gt;&gt; compute_effect_size(control, treatment)</span></span>
+<span id="cb29-19"><a href="#cb29-19" aria-hidden="true" tabindex="-1"></a><span class="co">        &gt;&gt;&gt; compute_effect_size(treatment, control)</span></span>
 <span id="cb29-20"><a href="#cb29-20" aria-hidden="true" tabindex="-1"></a><span class="co">        3.93</span></span>
 <span id="cb29-21"><a href="#cb29-21" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>You can see that they contain the same information, but that the Google style is more compact; it uses less vertical space, and it doesn’t repeat type hint information if it is present in the function signature.</p>
@@ -931,7 +931,7 @@ Poldrack, R. A., Markiewicz, C. J., Appelhoff, S., … Gorgolewski, K. J. (2024)
 <hr>
 <ol>
 <li id="fn1"><p>conferences.oreilly.com/jupyter/jup-ny/public/schedule/detail/68282.html<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn2"><p>github.com/BetterCodeBetterScience/bettercode/blob/main/notebooks/mixing_languages.ipynb<a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2"><p>github.com/BetterCodeBetterScience/bettercode/blob/main/notebooks/other/mixing_languages.ipynb<a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn3"><p>gael-varoquaux.info/programming/of-software-and-science-reproducible-science-what-why-and-how.html<a href="#fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>
 </section>
