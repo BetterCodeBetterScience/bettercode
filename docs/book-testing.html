@@ -452,7 +452,7 @@ window.Quarto = {
 <span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="ex">E</span>    +    where <span class="op">&lt;</span>function allclose at 0xADDR<span class="op">&gt;</span> = np.allclose</span>
 <span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="ex">=======================</span> short test summary info ========================</span>
 <span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="ex">FAILED</span> _demos/test_escape_velocity_typo.py::test_escape_velocity</span>
-<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="ex">==========================</span> 1 failed in 0.14s ===========================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="ex">==========================</span> 1 failed in 0.12s ===========================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>When testing for equality of floating point numbers, it is essential to use a comparison method that allows for a degree of tolerance in the comparison. For example, it might seem like the following assertion should pass, but it doesn’t; Note that throughout this book, interactive Python sessions are shown using the standard Python REPL prompts (<code>&gt;&gt;&gt;</code> for input, <code>...</code> for continuation).</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> <span class="cf">assert</span> <span class="fl">0.1</span> <span class="op">+</span> <span class="fl">0.2</span> <span class="op">==</span> <span class="fl">0.3</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>Traceback (most recent call last):</span>
@@ -495,7 +495,7 @@ window.Quarto = {
 <span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> pytest.raises(<span class="pp">ValueError</span>, match<span class="op">=</span><span class="st">"positive"</span>):</span>
 <span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>        escape_velocity_safe(<span class="op">-</span><span class="fl">5.972e24</span>, <span class="fl">6.371e6</span>)</span>
 <span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> pytest.raises(<span class="pp">ValueError</span>, match<span class="op">=</span><span class="st">"positive"</span>):</span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>        escape_velocity_safe(<span class="op">-</span><span class="fl">5.972e24</span>, <span class="op">-</span><span class="fl">6.371e6</span>)</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>        escape_velocity_safe(<span class="fl">5.972e24</span>, <span class="op">-</span><span class="fl">6.371e6</span>)</span>
 <span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> pytest.raises(<span class="pp">ValueError</span>, match<span class="op">=</span><span class="st">"positive"</span>):</span>
 <span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>        escape_velocity_safe(<span class="dv">0</span>, <span class="fl">6.371e6</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </section>
@@ -547,23 +547,20 @@ window.Quarto = {
 <span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>              <span class="op">~~~~~~~~~~~~~~~~~~^~~~~</span></span>
 <span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="pp">ZeroDivisionError</span>: <span class="bu">float</span> division by zero</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Our intended behavior if all of the values are equal is to return an empty list, since there are by definition no outliers. But before we do this, let’s create a couple of tests to check for the intended behavior and provide useful error messages if the test fails:</p>
-<div class="sourceCode" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> bettercode.testing.find_outliers_v2_fixed <span class="im">import</span> find_outliers</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_find_outliers_normal_case():</span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    data <span class="op">=</span> [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>, <span class="dv">100</span>]  <span class="co"># 100 is clearly an outlier</span></span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    outliers <span class="op">=</span> find_outliers(data, threshold<span class="op">=</span><span class="fl">2.0</span>)</span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Should find the outlier at index 5</span></span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> <span class="dv">5</span> <span class="kw">in</span> outliers, <span class="ss">f"Failed to detect outlier: </span><span class="sc">{</span>outliers<span class="sc">}</span><span class="ss">"</span></span>
-<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> <span class="bu">len</span>(outliers) <span class="op">==</span> <span class="dv">1</span>, <span class="ss">f'Expected exactly one outlier, got: </span><span class="sc">{</span><span class="bu">len</span>(outliers)<span class="sc">}</span><span class="ss">'</span></span>
-<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a></span>
+<div class="sourceCode" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_find_outliers_normal_case():</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    data <span class="op">=</span> [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>, <span class="dv">100</span>]  <span class="co"># 100 is clearly an outlier</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    outliers <span class="op">=</span> find_outliers(data, threshold<span class="op">=</span><span class="fl">2.0</span>)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Should find the outlier at index 5</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> <span class="dv">5</span> <span class="kw">in</span> outliers, <span class="ss">f"Failed to detect outlier: </span><span class="sc">{</span>outliers<span class="sc">}</span><span class="ss">"</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> <span class="bu">len</span>(outliers) <span class="op">==</span> <span class="dv">1</span>, <span class="ss">f'Expected exactly one outlier, got: </span><span class="sc">{</span><span class="bu">len</span>(outliers)<span class="sc">}</span><span class="ss">'</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_find_outliers_identical_values():</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>    data <span class="op">=</span> [<span class="dv">5</span>, <span class="dv">5</span>, <span class="dv">5</span>, <span class="dv">5</span>, <span class="dv">5</span>]  <span class="co"># All identical values</span></span>
 <span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_find_outliers_identical_values():</span>
-<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>    data <span class="op">=</span> [<span class="dv">5</span>, <span class="dv">5</span>, <span class="dv">5</span>, <span class="dv">5</span>, <span class="dv">5</span>]  <span class="co"># All identical values</span></span>
-<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>    outliers <span class="op">=</span> find_outliers(data, threshold<span class="op">=</span><span class="fl">2.0</span>)</span>
-<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> outliers <span class="op">==</span> [], <span class="ss">f"Expected no outliers for identical values, got </span><span class="sc">{</span>outliers<span class="sc">}</span><span class="ss">"</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>    outliers <span class="op">=</span> find_outliers(data, threshold<span class="op">=</span><span class="fl">2.0</span>)</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> outliers <span class="op">==</span> [], <span class="ss">f"Expected no outliers for identical values, got </span><span class="sc">{</span>outliers<span class="sc">}</span><span class="ss">"</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Running this with the original function definition, we see that it fails:</p>
 <div class="sourceCode" id="cb15"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pytest <span class="at">--tb</span><span class="op">=</span>short <span class="at">--no-header</span> _demos/test_find_outliers_v1_buggy.py</span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="ex">=========================</span> test session starts ==========================</span>
@@ -582,7 +579,7 @@ window.Quarto = {
 <span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a><span class="ex">E</span>   ZeroDivisionError: float division by zero</span>
 <span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a><span class="ex">=======================</span> short test summary info ========================</span>
 <span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a><span class="ex">FAILED</span> _demos/test_find_outliers_v1_buggy.py::test_find_outliers_identical_values</span>
-<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a><span class="ex">=====================</span> 1 failed, 1 passed in 0.14s ======================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a><span class="ex">=====================</span> 1 failed, 1 passed in 0.13s ======================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>We can now fix the code by returning an empty list if zero standard deviation is detected:</p>
 <div class="sourceCode" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> std <span class="op">==</span> <span class="dv">0</span>:</span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>        <span class="co"># If standard deviation is zero, all values are identical,</span></span>
@@ -595,7 +592,7 @@ window.Quarto = {
 <span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="ex">test_find_outliers.py</span> ..                   <span class="pp">[</span><span class="ss">100%</span><span class="pp">]</span></span>
 <span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="ex">==========================</span> 2 passed in 0.10s ===========================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="ex">==========================</span> 2 passed in 0.08s ===========================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Now we can continue coding with confidence that if we happen to accidentally reintroduce the bug, it will be caught.</p>
 </section>
 </section>
@@ -824,7 +821,7 @@ window.Quarto = {
 <span id="cb30-15"><a href="#cb30-15" aria-hidden="true" tabindex="-1"></a><span class="ex">E</span>     Expected: 59564.97 ± 59.565</span>
 <span id="cb30-16"><a href="#cb30-16" aria-hidden="true" tabindex="-1"></a><span class="ex">=======================</span> short test summary info ========================</span>
 <span id="cb30-17"><a href="#cb30-17" aria-hidden="true" tabindex="-1"></a><span class="ex">FAILED</span> _demos/test_escape_velocity_gpt4.py::test_escape_velocity_gpt4</span>
-<span id="cb30-18"><a href="#cb30-18" aria-hidden="true" tabindex="-1"></a><span class="ex">==========================</span> 1 failed in 0.14s ===========================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb30-18"><a href="#cb30-18" aria-hidden="true" tabindex="-1"></a><span class="ex">==========================</span> 1 failed in 0.13s ===========================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>It seems that the first two assertions pass but the third one, for Jupiter, fails. This failure took a bit of digging to fully understand. In this case, the code and test value are both correct, depending on where one is located on Jupiter! The problem is that planets are <em>oblate</em>, meaning that they are slightly flattened such that the radius around the equator is greater than at other points. NASA’s Jupiter fact sheet (nssdc.gsfc.nasa.gov/planetary/factsheet/jupiterfact.html) claims an escape velocity of 59.5 km/s, which seems to be the source of the test value. This is correct when computed using the equatorial radius of 71492 km. However, the radius given for Jupiter in GPT-4’s test (69911 km) is the volumetric mean radius rather than the equatorial radius, and the value generated by the code (60.2 km/s) is correct when computed using the volumetric mean radius. Thus, the test failed not due to any problems with the code itself, but due to a mismatch in assumptions regarding the combination of test values. This example highlights the importance of understanding and checking the tests that are generated by AI coding tools based on domain knowledge.</p>
 </section>
 </section>
@@ -951,7 +948,7 @@ window.Quarto = {
 <span id="cb35-50"><a href="#cb35-50" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> ids</span>
 <span id="cb35-51"><a href="#cb35-51" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
 <span id="cb35-52"><a href="#cb35-52" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">"Bad request"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>Note that we have split parts of the functionality into separate functions in order to make the code more understandable. Running the tests, we see that both of them pass. Assuming that our tests cover all possible outcomes of interest and that we have checked to make sure that they are actually good tests, we can consider our function complete. We can also add additional tests to cover additional functions that we generated; we won’t go into the details here, but you can see them on the project Github repo in the file <code>tests/testing_chapter/test_textmining.py</code>.</p>
+<p>Note that we have split parts of the functionality into separate functions in order to make the code more understandable. Running the tests, we see that both of them pass. Assuming that our tests cover all possible outcomes of interest and that we have checked to make sure that they are actually good tests, we can consider our function complete.</p>
 </section>
 <section id="test-coverage" class="level2" data-number="4.8">
 <h2 data-number="4.8" class="anchored" data-anchor-id="test-coverage"><span class="header-section-number">4.8</span> Test coverage</h2>
@@ -966,7 +963,7 @@ window.Quarto = {
 <span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a><span class="ex">src/bettercode/testing/textmining_v1.py</span>      15      1    93%   52</span>
 <span id="cb36-9"><a href="#cb36-9" aria-hidden="true" tabindex="-1"></a><span class="ex">-----------------------------------------------------------------------</span></span>
 <span id="cb36-10"><a href="#cb36-10" aria-hidden="true" tabindex="-1"></a><span class="ex">TOTAL</span>                                        15      1    93%</span>
-<span id="cb36-11"><a href="#cb36-11" aria-hidden="true" tabindex="-1"></a><span class="ex">2</span> passed in 0.12s</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb36-11"><a href="#cb36-11" aria-hidden="true" tabindex="-1"></a><span class="ex">2</span> passed in 0.10s</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>This report shows that of the 15 statements in our code, one of them is not covered by the tests. When we look at the missing code (denoted as being on line 52), we see that the missing line is this one from <code>get_idlist_from_response</code>:</p>
 <div class="sourceCode" id="cb37"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span>:</span>
 <span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>        <span class="co"># raise an exception if the search didn't return a usable response</span></span>
@@ -978,7 +975,7 @@ window.Quarto = {
 <span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>    esearch_url <span class="op">=</span> <span class="st">'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.f'</span></span>
 <span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>    <span class="co"># make sure that the function raises an exception</span></span>
-<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> pytest.raises(<span class="pp">Exception</span>):</span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> pytest.raises(<span class="pp">ValueError</span>, match<span class="op">=</span><span class="st">"Bad request"</span>):</span>
 <span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a>        ids <span class="op">=</span> get_PubMedIDs_for_query(query, esearch_url<span class="op">=</span>esearch_url)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>After adding this test, we see that we now have 100% coverage.</p>
 <p>It’s important to keep in mind that coverage is not the be-all and end-all of testing. Just because you have 100% coverage doesn’t mean that your code is perfectly tested, since there could always be situations that you haven’t checked for; coverage simply states that the code has been tested in at least one way, not that all potential failures have been exhaustively examined. It’s particularly important to make sure that the most critical paths in the code (based on your domain knowledge) have been sufficiently well tested. There are many very good software projects that have less than 100% test coverage, though most come close; for example, at time of writing, the <em>scikit-learn</em> package reported 99% coverage, and the <em>seaborn</em> visualization library reported 98% coverage. Full coverage is worth aspiring to even if one can’t get there.</p>
@@ -1166,7 +1163,7 @@ window.Quarto = {
 <span id="cb52-10"><a href="#cb52-10" aria-hidden="true" tabindex="-1"></a><span class="ex">test_textmining.py::test_parse_year_from_pmid_parametric[10467601-1994]</span> PASSED [ 85%]</span>
 <span id="cb52-11"><a href="#cb52-11" aria-hidden="true" tabindex="-1"></a><span class="ex">test_textmining.py::test_parse_year_from_pmid_parametric[15050513-2004]</span> PASSED <span class="pp">[</span><span class="ss">100%</span><span class="pp">]</span></span>
 <span id="cb52-12"><a href="#cb52-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb52-13"><a href="#cb52-13" aria-hidden="true" tabindex="-1"></a><span class="ex">==========================</span> 7 passed in 3.66s ===========================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb52-13"><a href="#cb52-13" aria-hidden="true" tabindex="-1"></a><span class="ex">==========================</span> 7 passed in 3.70s ===========================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>This test requires a live API, so it would fail in cases where one didn’t have a proper network connection or if the API was down, and it would also be slow for a large number of tests. It would be more efficient to mock the <code>get_record_from_PubMedID</code> function to avoid dependency on the live API, but for our simple purposes it’s fine to use the live API.</p>
 </section>
 <section id="property-based-testing" class="level2" data-number="4.12">
@@ -1217,19 +1214,16 @@ window.Quarto = {
 <span id="cb55-20"><a href="#cb55-20" aria-hidden="true" tabindex="-1"></a>    X <span class="op">=</span> np.c_[np.ones(X.shape[<span class="dv">0</span>]), X]</span>
 <span id="cb55-21"><a href="#cb55-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.linalg.inv(X.T <span class="op">@</span> X) <span class="op">@</span> X.T <span class="op">@</span> y</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Now we can use the <code>hypothesis</code> module to throw a range of data at this function and see if it fails, using the following test:</p>
-<div class="sourceCode" id="cb56"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a><span class="at">@seed</span>(<span class="dv">42</span>)</span>
-<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a><span class="at">@settings</span>(database<span class="op">=</span><span class="va">None</span>)</span>
-<span id="cb56-3"><a href="#cb56-3" aria-hidden="true" tabindex="-1"></a><span class="at">@given</span>(</span>
-<span id="cb56-4"><a href="#cb56-4" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Only generate data that is likely to be valid to start with</span></span>
-<span id="cb56-5"><a href="#cb56-5" aria-hidden="true" tabindex="-1"></a>    nps.arrays(np.float64, (<span class="dv">10</span>, <span class="dv">1</span>), elements<span class="op">=</span>st.floats(<span class="op">-</span><span class="fl">1e6</span>, <span class="fl">1e6</span>)),</span>
-<span id="cb56-6"><a href="#cb56-6" aria-hidden="true" tabindex="-1"></a>    nps.arrays(np.float64, (<span class="dv">10</span>,), elements<span class="op">=</span>st.floats(<span class="op">-</span><span class="fl">1e6</span>, <span class="fl">1e6</span>)),</span>
-<span id="cb56-7"><a href="#cb56-7" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb56-8"><a href="#cb56-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_linear_regression_without_validation(X, y):</span>
-<span id="cb56-9"><a href="#cb56-9" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Tests that our algorithm matches a reference implementation (scipy).</span></span>
-<span id="cb56-10"><a href="#cb56-10" aria-hidden="true" tabindex="-1"></a><span class="co">    This is a smoke test that intentionally fails due to singular matrices.</span></span>
-<span id="cb56-11"><a href="#cb56-11" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
-<span id="cb56-12"><a href="#cb56-12" aria-hidden="true" tabindex="-1"></a>    params <span class="op">=</span> linear_regression(X, y, validate<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb56-13"><a href="#cb56-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> params <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span>, <span class="st">"Parameters should not be None"</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb56"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a><span class="at">@settings</span>(database<span class="op">=</span><span class="va">None</span>)</span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a><span class="at">@given</span>(</span>
+<span id="cb56-3"><a href="#cb56-3" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Only generate data that is likely to be valid to start with</span></span>
+<span id="cb56-4"><a href="#cb56-4" aria-hidden="true" tabindex="-1"></a>    nps.arrays(np.float64, (<span class="dv">10</span>, <span class="dv">1</span>), elements<span class="op">=</span>st.floats(<span class="op">-</span><span class="fl">1e6</span>, <span class="fl">1e6</span>)),</span>
+<span id="cb56-5"><a href="#cb56-5" aria-hidden="true" tabindex="-1"></a>    nps.arrays(np.float64, (<span class="dv">10</span>,), elements<span class="op">=</span>st.floats(<span class="op">-</span><span class="fl">1e6</span>, <span class="fl">1e6</span>)),</span>
+<span id="cb56-6"><a href="#cb56-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb56-7"><a href="#cb56-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_linear_regression_without_validation(X, y):</span>
+<span id="cb56-8"><a href="#cb56-8" aria-hidden="true" tabindex="-1"></a>    <span class="co">"This is a smoke test that intentionally fails due to singular matrices."</span></span>
+<span id="cb56-9"><a href="#cb56-9" aria-hidden="true" tabindex="-1"></a>    params <span class="op">=</span> linear_regression(X, y, validate<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb56-10"><a href="#cb56-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> params <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span>, <span class="st">"Parameters should not be None"</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>The <code>@given</code> decorator contains commands that will generate two arrays of the same size, which are then used as our X and y variables. The main purpose of the test is to see whether the function successfully executes (i.e., a smoke test), but we include a minimal assertion to make sure that it returns a value that is not None. We will turn off the validation in order to see what happens if the linear regression function is given invalid data. Running this test, we see that the test fails, with the following output:</p>
 <div class="sourceCode" id="cb57"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pytest <span class="at">--tb</span><span class="op">=</span>short <span class="at">--no-header</span> _demos/test_property_based_smoke.py</span>
 <span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a><span class="ex">=========================</span> test session starts ==========================</span>
@@ -1242,7 +1236,7 @@ window.Quarto = {
 <span id="cb57-9"><a href="#cb57-9" aria-hidden="true" tabindex="-1"></a><span class="ex">_demos/test_property_based_smoke.py:9:</span> in test_linear_regression_without_validation</span>
 <span id="cb57-10"><a href="#cb57-10" aria-hidden="true" tabindex="-1"></a>    <span class="ex">@settings</span><span class="er">(</span><span class="va">database</span><span class="op">=</span>None<span class="kw">)</span></span>
 <span id="cb57-11"><a href="#cb57-11" aria-hidden="true" tabindex="-1"></a>                   <span class="ex">^^^</span></span>
-<span id="cb57-12"><a href="#cb57-12" aria-hidden="true" tabindex="-1"></a><span class="ex">_demos/test_property_based_smoke.py:19:</span> in test_linear_regression_without_validation</span>
+<span id="cb57-12"><a href="#cb57-12" aria-hidden="true" tabindex="-1"></a><span class="ex">_demos/test_property_based_smoke.py:17:</span> in test_linear_regression_without_validation</span>
 <span id="cb57-13"><a href="#cb57-13" aria-hidden="true" tabindex="-1"></a>    <span class="ex">params</span> = linear_regression<span class="er">(</span><span class="ex">X,</span> y, validate=False<span class="kw">)</span></span>
 <span id="cb57-14"><a href="#cb57-14" aria-hidden="true" tabindex="-1"></a>             <span class="ex">^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^</span></span>
 <span id="cb57-15"><a href="#cb57-15" aria-hidden="true" tabindex="-1"></a><span class="ex">src/bettercode/testing/linear_regression.py:38:</span> in linear_regression</span>
@@ -1272,7 +1266,7 @@ window.Quarto = {
 <span id="cb57-39"><a href="#cb57-39" aria-hidden="true" tabindex="-1"></a><span class="ex">E</span>           .venv/lib/python3.13/site-packages/numpy/linalg/_linalg.py:163</span>
 <span id="cb57-40"><a href="#cb57-40" aria-hidden="true" tabindex="-1"></a><span class="ex">=======================</span> short test summary info ========================</span>
 <span id="cb57-41"><a href="#cb57-41" aria-hidden="true" tabindex="-1"></a><span class="ex">FAILED</span> _demos/test_property_based_smoke.py::test_linear_regression_without_validation</span>
-<span id="cb57-42"><a href="#cb57-42" aria-hidden="true" tabindex="-1"></a><span class="ex">==========================</span> 1 failed in 1.91s ===========================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb57-42"><a href="#cb57-42" aria-hidden="true" tabindex="-1"></a><span class="ex">==========================</span> 1 failed in 1.83s ===========================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>The test has identified a specific input that will cause the code to fail - namely, when the X variable is all zeros, which leads to an error when trying to invert the singular matrix. We could get the test to pass by causing the function to return <code>None</code> when the matrix is not invertible, but this is not a great practice; we should announce problems loudly by raising an exception, rather than burying them quietly by returning <code>None</code>.</p>
 <p>Now that we have seen how <em>hypothesis</em> can identify specific errors, let’s develop some tests for the code that we can use to make sure that it works properly. We will first separately test the validator function, making sure that it can detect any of the potential problems that it should be able to detect:</p>
 <div class="sourceCode" id="cb58"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Test 1: Test the validation logic in isolation</span></span>
@@ -1306,28 +1300,27 @@ window.Quarto = {
 <span id="cb58-29"><a href="#cb58-29" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> pytest.raises(<span class="pp">ValueError</span>):</span>
 <span id="cb58-30"><a href="#cb58-30" aria-hidden="true" tabindex="-1"></a>        _validate_input(np.array(X, dtype<span class="op">=</span><span class="bu">float</span>), np.array(y, dtype<span class="op">=</span><span class="bu">float</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Note that these tests only check whether the function accepts the specified valid inputs and raises an exception for the specified invalid inputs; it does not actually check whether the results are correct. When a reference implementation exists for a function (as it does in the case of linear regression), we can compare our results to the results from the reference. Here we will compare to the outputs from the from the linear regression function from the <em>scipy</em> module. Using this, we can check the randomly generated input to see whether it should raise an exception, and otherwise compare the results of our function to the <em>scipy</em> function:</p>
-<div class="sourceCode" id="cb59"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="at">@seed</span>(<span class="dv">42</span>)</span>
-<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a><span class="at">@settings</span>(database<span class="op">=</span><span class="va">None</span>)</span>
-<span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a><span class="at">@given</span>(</span>
-<span id="cb59-4"><a href="#cb59-4" aria-hidden="true" tabindex="-1"></a>    nps.arrays(np.float64, (<span class="dv">10</span>, <span class="dv">1</span>), elements<span class="op">=</span>st.floats(<span class="op">-</span><span class="fl">1e6</span>, <span class="fl">1e6</span>)),</span>
-<span id="cb59-5"><a href="#cb59-5" aria-hidden="true" tabindex="-1"></a>    nps.arrays(np.float64, (<span class="dv">10</span>,), elements<span class="op">=</span>st.floats(<span class="op">-</span><span class="fl">1e6</span>, <span class="fl">1e6</span>)),</span>
-<span id="cb59-6"><a href="#cb59-6" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb59-7"><a href="#cb59-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_linear_regression_correctness(X, y):</span>
-<span id="cb59-8"><a href="#cb59-8" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Tests that our algorithm matches a reference implementation (scipy)."""</span></span>
-<span id="cb59-9"><a href="#cb59-9" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Use `hypothesis.assume` to filter out any edge cases the validator would catch.</span></span>
-<span id="cb59-10"><a href="#cb59-10" aria-hidden="true" tabindex="-1"></a>    <span class="co"># This tells hypothesis: "If this data is bad, just discard it and try another."</span></span>
-<span id="cb59-11"><a href="#cb59-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
-<span id="cb59-12"><a href="#cb59-12" aria-hidden="true" tabindex="-1"></a>        _validate_input(X, y)</span>
-<span id="cb59-13"><a href="#cb59-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">ValueError</span>:</span>
-<span id="cb59-14"><a href="#cb59-14" aria-hidden="true" tabindex="-1"></a>        assume(<span class="va">False</span>)  <span class="co"># Prunes this example from the test run</span></span>
-<span id="cb59-15"><a href="#cb59-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb59-16"><a href="#cb59-16" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Now we can safely test the math against a reference implementation (scipy),</span></span>
-<span id="cb59-17"><a href="#cb59-17" aria-hidden="true" tabindex="-1"></a>    <span class="co"># knowing the input is valid.</span></span>
-<span id="cb59-18"><a href="#cb59-18" aria-hidden="true" tabindex="-1"></a>    params <span class="op">=</span> linear_regression(X, y)</span>
-<span id="cb59-19"><a href="#cb59-19" aria-hidden="true" tabindex="-1"></a>    lr_result <span class="op">=</span> linregress(X.flatten(), y.flatten())</span>
-<span id="cb59-20"><a href="#cb59-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb59-21"><a href="#cb59-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> np.allclose(params, [lr_result.intercept, lr_result.slope], rtol<span class="op">=</span><span class="fl">1e-4</span>, atol<span class="op">=</span><span class="fl">1e-6</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>This test passes, showing that our function closely matches the scipy reference implementation. Note that I restricted the range of the values generated by the test to <code>[-1e6, 1e6]</code>; when the test values were allowed to vary across the full range of 64-bit floating point values (+/- 1.79e+308), there were minute differences in the parameter estimates between the two functions that nonetheless exceeded the tolerance limits of <code>np.allclose()</code>. I decided to restrict the test values to a range that is within the usual range of input data; if one were planning to work with very small or very large numbers, they would want to possibly test the input over a wider range and understand the nature and magnitude of differences in results between the methods.</p>
+<div class="sourceCode" id="cb59"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="at">@settings</span>(database<span class="op">=</span><span class="va">None</span>)</span>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a><span class="at">@given</span>(</span>
+<span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a>    nps.arrays(np.float64, (<span class="dv">10</span>, <span class="dv">1</span>), elements<span class="op">=</span>st.floats(<span class="op">-</span><span class="fl">1e6</span>, <span class="fl">1e6</span>)),</span>
+<span id="cb59-4"><a href="#cb59-4" aria-hidden="true" tabindex="-1"></a>    nps.arrays(np.float64, (<span class="dv">10</span>,), elements<span class="op">=</span>st.floats(<span class="op">-</span><span class="fl">1e6</span>, <span class="fl">1e6</span>)),</span>
+<span id="cb59-5"><a href="#cb59-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb59-6"><a href="#cb59-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_linear_regression_correctness(X, y):</span>
+<span id="cb59-7"><a href="#cb59-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Tests that our algorithm matches a reference implementation (scipy)."""</span></span>
+<span id="cb59-8"><a href="#cb59-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Use `hypothesis.assume` to filter out any edge cases the validator would catch.</span></span>
+<span id="cb59-9"><a href="#cb59-9" aria-hidden="true" tabindex="-1"></a>    <span class="co"># This tells hypothesis: "If this data is bad, just discard it and try another."</span></span>
+<span id="cb59-10"><a href="#cb59-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb59-11"><a href="#cb59-11" aria-hidden="true" tabindex="-1"></a>        _validate_input(X, y)</span>
+<span id="cb59-12"><a href="#cb59-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">ValueError</span>:</span>
+<span id="cb59-13"><a href="#cb59-13" aria-hidden="true" tabindex="-1"></a>        assume(<span class="va">False</span>)  <span class="co"># Prunes this example from the test run</span></span>
+<span id="cb59-14"><a href="#cb59-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb59-15"><a href="#cb59-15" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Now we can safely test the math against a reference implementation (scipy),</span></span>
+<span id="cb59-16"><a href="#cb59-16" aria-hidden="true" tabindex="-1"></a>    <span class="co"># knowing the input is valid.</span></span>
+<span id="cb59-17"><a href="#cb59-17" aria-hidden="true" tabindex="-1"></a>    params <span class="op">=</span> linear_regression(X, y)</span>
+<span id="cb59-18"><a href="#cb59-18" aria-hidden="true" tabindex="-1"></a>    lr_result <span class="op">=</span> linregress(X.flatten(), y.flatten())</span>
+<span id="cb59-19"><a href="#cb59-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb59-20"><a href="#cb59-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> np.allclose(params, [lr_result.intercept, lr_result.slope], rtol<span class="op">=</span><span class="fl">1e-4</span>, atol<span class="op">=</span><span class="fl">1e-6</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>This test passes, showing that our function closely matches the scipy reference implementation. Note that I restricted the range of the values generated by the test to <code>[-1e6, 1e6]</code>; when the test values were allowed to vary across the full range of 64-bit floating point values (+/- 1.79e+308), the tests could fail due to floating point overflow or poor conditioning of the normal equations (which would have been avoided by using ‘np.linalg.lstsq’). I decided to restrict the test values to a range that is within the usual range of input data; if one were planning to work with very small or very large numbers, they would want to possibly test the input over a wider range and understand the nature and magnitude of differences in results between the methods.</p>
 </section>
 <section id="automated-testing-and-continuous-integration" class="level2" data-number="4.13">
 <h2 data-number="4.13" class="anchored" data-anchor-id="automated-testing-and-continuous-integration"><span class="header-section-number">4.13</span> Automated testing and continuous integration</h2>
@@ -1395,7 +1388,7 @@ window.Quarto = {
 <span id="cb64-4"><a href="#cb64-4" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb64-5"><a href="#cb64-5" aria-hidden="true" tabindex="-1"></a><span class="ex">test_textmining.py::test_parse_year_from_PubMed_record</span> PASSED <span class="pp">[</span><span class="ss">100%</span><span class="pp">]</span></span>
 <span id="cb64-6"><a href="#cb64-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb64-7"><a href="#cb64-7" aria-hidden="true" tabindex="-1"></a><span class="ex">==========================</span> 1 passed in 0.10s ===========================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb64-7"><a href="#cb64-7" aria-hidden="true" tabindex="-1"></a><span class="ex">==========================</span> 1 passed in 0.09s ===========================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>This allows one to focus on the tests that are immediately relevant to a specific development task.</p>
 </section>
 <section id="controlling-test-execution-order" class="level3" data-number="4.14.4">
@@ -1424,7 +1417,7 @@ Box 4.1 — Using open-source packages safely
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>As discussed in the earlier section on technical debt, I don’t think it’s generally a good policy to blindly rely upon packages that one randomly finds on Pypi or GitHub. Before recommending <em>python-order</em> as a possible solution, I looked at its GitHub page (github.com/pytest-dev/pytest-order), where I saw that it appears to be a well-maintained and currently active package, with recent commits and solid handling of issues. Conversely, during the course of writing I came across a number of other packages that had been recommended on Stack Overflow to solve various problems, some of which had not seen commits in several years or had longstanding unaddressed issues.</p>
+<p>As discussed in the earlier section on technical debt, I don’t think it’s generally a good policy to blindly rely upon packages that one randomly finds on Pypi or GitHub. Before recommending <em>pytest-order</em> as a possible solution, I looked at its GitHub page (github.com/pytest-dev/pytest-order), where I saw that it appears to be a well-maintained and currently active package, with recent commits and solid handling of issues. Conversely, during the course of writing I came across a number of other packages that had been recommended on Stack Overflow to solve various problems, some of which had not seen commits in several years or had longstanding unaddressed issues.</p>
 </div>
 </div>
 <p>Running this, we see that these are run in the order they are defined in the test code:</p>
@@ -1435,7 +1428,7 @@ Box 4.1 — Using open-source packages safely
 <span id="cb66-5"><a href="#cb66-5" aria-hidden="true" tabindex="-1"></a><span class="ex">_demos/test_ordering_v1_natural.py::test_second</span> PASSED [ 50%]</span>
 <span id="cb66-6"><a href="#cb66-6" aria-hidden="true" tabindex="-1"></a><span class="ex">_demos/test_ordering_v1_natural.py::test_first</span> PASSED <span class="pp">[</span><span class="ss">100%</span><span class="pp">]</span></span>
 <span id="cb66-7"><a href="#cb66-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb66-8"><a href="#cb66-8" aria-hidden="true" tabindex="-1"></a><span class="ex">==========================</span> 2 passed in 0.09s ===========================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb66-8"><a href="#cb66-8" aria-hidden="true" tabindex="-1"></a><span class="ex">==========================</span> 2 passed in 0.08s ===========================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>After installing the <code>pytest-order</code> plugin, we can now add marks that control the execution order of the tests:</p>
 <div class="sourceCode" id="cb67"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pytest</span>
 <span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -1458,7 +1451,7 @@ Box 4.1 — Using open-source packages safely
 <span id="cb68-5"><a href="#cb68-5" aria-hidden="true" tabindex="-1"></a><span class="ex">test_ordering.py::test_first</span> PASSED        [ 50%]</span>
 <span id="cb68-6"><a href="#cb68-6" aria-hidden="true" tabindex="-1"></a><span class="ex">test_ordering.py::test_second</span> PASSED       <span class="pp">[</span><span class="ss">100%</span><span class="pp">]</span></span>
 <span id="cb68-7"><a href="#cb68-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb68-8"><a href="#cb68-8" aria-hidden="true" tabindex="-1"></a><span class="ex">==========================</span> 2 passed in 0.09s ===========================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb68-8"><a href="#cb68-8" aria-hidden="true" tabindex="-1"></a><span class="ex">==========================</span> 2 passed in 0.08s ===========================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>This package also provides other useful ways to control execution order, such as relative markers like “before” or “last”.</p>
 <p>Note that while it might be tempting to use test ordering to ensure the proper executions of tests that rely upon one another, this is generally a bad practice. Instead, one should generate fixtures for any dependencies that are shared by tests.</p>
 </section>
@@ -1498,7 +1491,7 @@ Box 4.1 — Using open-source packages safely
 <span id="cb71-17"><a href="#cb71-17" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_integration():</span>
 <span id="cb71-18"><a href="#cb71-18" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""This is an integration test."""</span></span>
 <span id="cb71-19"><a href="#cb71-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> <span class="va">True</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>Running these using the standard pytest command, both tests are executed:</p>
+<p>Running these using the standard pytest command, all three tests are executed:</p>
 <div class="sourceCode" id="cb72"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pytest <span class="at">--tb</span><span class="op">=</span>short <span class="at">--no-header</span> test_markers.py <span class="at">-v</span></span>
 <span id="cb72-2"><a href="#cb72-2" aria-hidden="true" tabindex="-1"></a><span class="ex">=========================</span> test session starts ==========================</span>
 <span id="cb72-3"><a href="#cb72-3" aria-hidden="true" tabindex="-1"></a><span class="ex">collecting</span> ... collected 3 items</span>
@@ -1508,7 +1501,7 @@ Box 4.1 — Using open-source packages safely
 <span id="cb72-7"><a href="#cb72-7" aria-hidden="true" tabindex="-1"></a><span class="ex">test_markers.py::test_integration</span> PASSED   <span class="pp">[</span><span class="ss">100%</span><span class="pp">]</span></span>
 <span id="cb72-8"><a href="#cb72-8" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb72-9"><a href="#cb72-9" aria-hidden="true" tabindex="-1"></a><span class="ex">==========================</span> 3 passed in 0.09s ===========================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>However, we can also specify that only the unit tests should be executed, using the <code>-m</code> flag to deselect all other flags:</p>
+<p>However, we can also specify that only the unit tests should be executed, using the <code>-m</code> flag to deselect all other tests:</p>
 <div class="sourceCode" id="cb73"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pytest <span class="at">--tb</span><span class="op">=</span>short <span class="at">--no-header</span> test_markers.py <span class="at">-m</span> unit <span class="at">-v</span></span>
 <span id="cb73-2"><a href="#cb73-2" aria-hidden="true" tabindex="-1"></a><span class="ex">=========================</span> test session starts ==========================</span>
 <span id="cb73-3"><a href="#cb73-3" aria-hidden="true" tabindex="-1"></a><span class="ex">collecting</span> ... collected 3 items / 1 deselected / 2 selected</span>
@@ -1516,7 +1509,7 @@ Box 4.1 — Using open-source packages safely
 <span id="cb73-5"><a href="#cb73-5" aria-hidden="true" tabindex="-1"></a><span class="ex">test_markers.py::test_unit1</span> PASSED         [ 50%]</span>
 <span id="cb73-6"><a href="#cb73-6" aria-hidden="true" tabindex="-1"></a><span class="ex">test_markers.py::test_unit2</span> PASSED         <span class="pp">[</span><span class="ss">100%</span><span class="pp">]</span></span>
 <span id="cb73-7"><a href="#cb73-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb73-8"><a href="#cb73-8" aria-hidden="true" tabindex="-1"></a><span class="ex">===================</span> 2 passed, 1 deselected in 0.10s ====================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb73-8"><a href="#cb73-8" aria-hidden="true" tabindex="-1"></a><span class="ex">===================</span> 2 passed, 1 deselected in 0.09s ====================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>We could also run all tests that to not match a particular marker:</p>
 <div class="sourceCode" id="cb74"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pytest <span class="at">--tb</span><span class="op">=</span>short <span class="at">--no-header</span> test_markers.py <span class="at">-m</span> <span class="st">'not unit'</span> <span class="at">-v</span></span>
 <span id="cb74-2"><a href="#cb74-2" aria-hidden="true" tabindex="-1"></a><span class="ex">=========================</span> test session starts ==========================</span>
@@ -1556,13 +1549,13 @@ Box 4.1 — Using open-source packages safely
 <span id="cb76-7"><a href="#cb76-7" aria-hidden="true" tabindex="-1"></a><span class="ex">test_duration.py::test_duration_1</span> PASSED   <span class="pp">[</span><span class="ss">100%</span><span class="pp">]</span></span>
 <span id="cb76-8"><a href="#cb76-8" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb76-9"><a href="#cb76-9" aria-hidden="true" tabindex="-1"></a><span class="ex">==========================</span> slowest durations ===========================</span>
-<span id="cb76-10"><a href="#cb76-10" aria-hidden="true" tabindex="-1"></a><span class="ex">5.01s</span> call     test_duration.py::test_duration_5</span>
+<span id="cb76-10"><a href="#cb76-10" aria-hidden="true" tabindex="-1"></a><span class="ex">5.00s</span> call     test_duration.py::test_duration_5</span>
 <span id="cb76-11"><a href="#cb76-11" aria-hidden="true" tabindex="-1"></a><span class="ex">3.01s</span> call     test_duration.py::test_duration_3</span>
-<span id="cb76-12"><a href="#cb76-12" aria-hidden="true" tabindex="-1"></a><span class="ex">1.00s</span> call     test_duration.py::test_duration_1</span>
+<span id="cb76-12"><a href="#cb76-12" aria-hidden="true" tabindex="-1"></a><span class="ex">1.01s</span> call     test_duration.py::test_duration_1</span>
 <span id="cb76-13"><a href="#cb76-13" aria-hidden="true" tabindex="-1"></a><span class="ex">0.03s</span> setup    test_duration.py::test_duration_3</span>
 <span id="cb76-14"><a href="#cb76-14" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb76-15"><a href="#cb76-15" aria-hidden="true" tabindex="-1"></a><span class="kw">(</span><span class="ex">5</span> durations <span class="op">&lt;</span> 0.005s hidden.  Use <span class="at">-vv</span> to show these durations.<span class="kw">)</span></span>
-<span id="cb76-16"><a href="#cb76-16" aria-hidden="true" tabindex="-1"></a><span class="ex">==========================</span> 3 passed in 9.12s ===========================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb76-16"><a href="#cb76-16" aria-hidden="true" tabindex="-1"></a><span class="ex">==========================</span> 3 passed in 9.15s ===========================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Using the results of this, we could impose ordering on test execution so that the slowest ones are executed last, or add a <code>slow</code> marker that we could exclude from our regular testing.</p>
 </section>
 <section id="parallelizing-testing" class="level3" data-number="4.14.8">

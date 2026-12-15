@@ -13,8 +13,6 @@ from bettercode.testing.linear_regression import linear_regression
     nps.arrays(np.float64, (10,), elements=st.floats(-1e6, 1e6)),
 )
 def test_linear_regression_without_validation(X, y):
-    """Tests that our algorithm matches a reference implementation (scipy).
-    This is a smoke test that intentionally fails due to singular matrices.
-    """
+    "This is a smoke test that intentionally fails due to singular matrices."
     params = linear_regression(X, y, validate=False)
     assert params is not None, "Parameters should not be None"

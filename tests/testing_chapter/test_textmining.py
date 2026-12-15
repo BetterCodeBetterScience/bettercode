@@ -55,7 +55,7 @@ def test_get_PubMedIDs_for_query_check_badurl():
     esearch_url = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.f'
 
     # make sure that the function raises an exception
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError, match="Bad request"):
         ids = get_PubMedIDs_for_query(query, esearch_url=esearch_url)
 
 

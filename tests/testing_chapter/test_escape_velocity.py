@@ -25,6 +25,6 @@ def test_escape_velocity_negative():
     with pytest.raises(ValueError, match="positive"):
         escape_velocity_safe(-5.972e24, 6.371e6)
     with pytest.raises(ValueError, match="positive"):
-        escape_velocity_safe(-5.972e24, -6.371e6)
+        escape_velocity_safe(5.972e24, -6.371e6)
     with pytest.raises(ValueError, match="positive"):
         escape_velocity_safe(0, 6.371e6)

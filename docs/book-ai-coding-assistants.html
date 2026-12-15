@@ -472,7 +472,7 @@ Box 5.2 — Performative testing
 <p>In Chapter 2 I introduced the basic concept of large language models (LLMs), which serve as <em>foundation models</em> for AI-based coding tools. However, the foundation model is only one component of the AI-augmented coding workflow; here I will introduce the full set of components that underlie these tools.</p>
 <section id="foundation-model" class="level3" data-number="5.3.1">
 <h3 data-number="5.3.1" class="anchored" data-anchor-id="foundation-model"><span class="header-section-number">5.3.1</span> Foundation model</h3>
-<p>The foundation model is an LLM that has been trained on large amounts of text, including code. The function of these models is deceptively simple: Given some existing text or other input, the model simply generates the most probable next piece of text. While they were initially characterized as “fancy autocomplete”, it’s now clear that these models can exhibit emergent behavior that goes well beyond anything that they have been explicitly trained to do. LLMs vary in terms of their intelligence, and it’s generally possible to select between different models from any given provider, with the more intelligent models requiring more tokens and thus costing more money. The choice of a specific model can thus have an important impact on the quality of the software that is generated and the cost of generating it.</p>
+<p>The foundation model is an LLM that has been trained on large amounts of text, including code. The function of these models is deceptively simple: Given some existing text or other input, the model simply generates the most probable next piece of text. While they were initially characterized as “fancy autocomplete”, it’s now clear that these models can exhibit emergent behavior that goes well beyond anything that they have been explicitly trained to do. LLMs vary in terms of their intelligence, and it’s generally possible to select between different models from any given provider, with the more intelligent models usually costing more per token and often also requiring more tokens for additional reasoning. The choice of a specific model can thus have an important impact on the quality of the software that is generated and the cost of generating it.</p>
 </section>
 <section id="context" class="level3" data-number="5.3.2">
 <h3 data-number="5.3.2" class="anchored" data-anchor-id="context"><span class="header-section-number">5.3.2</span> Context</h3>
@@ -773,7 +773,7 @@ Box 5.7 — My lab’s AI policy as of 2027
 </section>
 <section id="reproducibility-and-provenance" class="level3" data-number="5.9.5">
 <h3 data-number="5.9.5" class="anchored" data-anchor-id="reproducibility-and-provenance"><span class="header-section-number">5.9.5</span> Reproducibility and provenance</h3>
-<p>As we saw in the examples in Chapter 2, the outputs of LLMs are stochastic; unless one has control over the random seed of the model (which is only possible with local models), the outputs from the same prompt will vary across sessions. For this reason, it is preferable to have an LLM generate code to perform an operation whenever possible, versus having the LLM perform the operation itself. Having the code available allows one to validate it, and also to reproduce it, which will generally not be possible if the operation was performed by the LLM directly. In cases where it’s not possible to avoid having the model perform the operation (e.g.&nbsp;when performing natural language processing analyses), then it’s preferable to use open-weight or open-source models that will allow greater reproducibility by fixing the model weights and random seed.</p>
+<p>As we saw in the examples in Chapter 2, the outputs of LLMs are stochastic; even if one is able to fix the random seed of the model (using a local model or API that allows this), the outputs from the same prompt will vary across sessions. For this reason, it is preferable to have an LLM generate code to perform an operation whenever possible, versus having the LLM perform the operation itself. Having the code available allows one to validate it, and also to reproduce it, which will generally not be possible if the operation was performed by the LLM directly. In cases where it’s not possible to avoid having the model perform the operation (e.g.&nbsp;when performing natural language processing analyses), then it’s preferable to use open-weight or open-source models that will allow greater reproducibility by fixing the model weights and random seed.</p>
 <p>Because of increasing needs for disclosure of AI usage, it is also essential to track details of the AI tools that are used in research. This is particularly true when the outputs of the LLM are used directly as research objects, in which case the specific versions of the models and related tools (such as agent harnesses) should be recorded for later disclosure.</p>
 </section>
 </section>
@@ -796,13 +796,13 @@ Box 5.7 — My lab’s AI policy as of 2027
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    theta <span class="op">=</span> np.linalg.inv(X_transpose <span class="op">@</span> X) <span class="op">@</span> X_transpose <span class="op">@</span> y</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    </span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> theta</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>This is very similar to the previous code, but you can see slight differences in the implementation of the function. There are two issues with the code that was generated here. First, both functions use the normal equation (<span class="math inline">\((X'X)^{ -1}X'y\)</span>) to invert the design matrix; this is a suboptimal solution to this problem, both because it will fail if the design matrix <code>X</code> is singular, and because it can be numerically unstable. A preferred solution would be a method that uses singular value decomposition (SVD), such as <code>np.linalg.lstsq()</code>, though this would still give an incorrect estimate of the intercept when a second intercept column is added because it would split the intercept value across the two columns. Thus, an ideal implementation would both use an optimal method to compute the solution <em>and</em> only add an intercept term if it doesn’t already exist.</p>
+<p>This is very similar to the previous code, but you can see slight differences in the implementation of the function. There are two issues with the code that was generated here. First, both functions use the normal equation (<span class="math inline">\((X'X)^{ -1}X'y\)</span>) to compute the parameter estimates; this is a suboptimal solution to this problem, both because it will fail if the <span class="math inline">\(X'X\)</span> is singular (i.e.&nbsp;when the design matrix <code>X</code> is rank-deficient), and because it can be numerically unstable. A preferred solution would be a method that uses singular value decomposition (SVD), such as <code>np.linalg.lstsq()</code>, though this would still give an incorrect estimate of the intercept when a second intercept column is added because it would split the intercept value across the two columns. Thus, an ideal implementation would both use an optimal method to compute the solution <em>and</em> only add an intercept term if it doesn’t already exist.</p>
 <p>There is also one functionally important difference between the two functions: The second function does not add an intercept whereas the first one does. We can see that each of these is problematic in particular cases if we create some tests for the functions. We need four tests in all: two tests for function 1 (with and without an intercept in the design matrix) and two tests for function 2 (with and without an intercept). When we do this we see that two of the tests fail:</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">======================</span> short test summary info ======================</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">FAILED</span> test_linreg.py::test_simple_lr1 <span class="at">-</span> numpy.linalg.LinAlgError: Singular matrix</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">FAILED</span> test_linreg.py::test_simple_lr2_noint <span class="at">-</span> assert 1 == 2</span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">===================</span> 2 failed, 2 passed in 0.76s =====================</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>The first failure reflects a linear algebra error caused by adding an intercept to the <code>X</code> matrix that already has one, while the second failure reflects an incorrect slope estimate due to omission of the intercept from the model.</p>
+<p>The first failure reflects a linear algebra error caused by adding an intercept to the <code>X</code> matrix that already has one, while the second failure reflects the fact that the parameter estimate had the wrong number of values (since it was missing the intercept estimate because the intercept was not in the design matrix).</p>
 <p>Tests are the primary means to ensure that LLM code is valid, and LLMs are quite good at generating test code. I initially used Claude Sonnet 4.5 to generate tests for the two functions above, but was surprised to see that all of the tests passed. It turned out that the LLM realized that the two functions differed in their assumptions about the presence of an intercept, and modified the inputs within the tests to make sure that they both passed; that is, it identified and accommodated the design flaws rather than exposing them. It is essential that LLM-generated tests are examined closely to ensure that they will actually catch problems when they exist, or to use test-driven development where the tests define the functional requirements prior to any implementation. I’ll discuss AI-generated tests further in Chapter 8 in the context of testing workflows.</p>
 </section>
 <section id="failure-modes-for-ai-augmented-coding" class="level2" data-number="5.11">
@@ -940,19 +940,15 @@ If you find yourself repeatedly instructing the coding agent to perform a partic
 <h3 data-number="5.16.2" class="anchored" data-anchor-id="commit-clear-reload"><span class="header-section-number">5.16.2</span> Commit-clear-reload</h3>
 <p>Committing to version control after every successful set of changes makes it very easy to simply revert to the last commit when the model gets lost.</p>
 <p>A useful pattern is the <em>commit-clear-reload</em> cycle:</p>
-<ol type="1">
-<li><p>Use <code>git diff</code> to review the differences from the previous commit, which can help more quickly identify code smells introduced in the recent work.</p></li>
-<li><p>Ask the model to annotate the current state:</p></li>
-</ol>
 <ul>
+<li><p>Use <code>git diff</code> to review the differences from the previous commit, which can help more quickly identify code smells introduced in the recent work.</p></li>
+<li><p>Ask the model to annotate the current state.</p></li>
 <li><p>Update the planning file to mark any completed tasks (assuming that they have truly been completed successfully).</p></li>
 <li><p>If the task was not successful, ask the model to annotate the failure so the model can know to avoid the problematic strategy in the future.</p></li>
-</ul>
-<ol type="1">
 <li><p>Commit the change. I have found that coding agents are very good at creating detailed commit messages, which are generally much better than anything I would have written on my own (as my commit messages tend to be quite short).</p></li>
 <li><p>Clear the context window.</p></li>
 <li><p>Start the next phase of development, pointing the model to the planning files if necessary.</p></li>
-</ol>
+</ul>
 </section>
 <section id="git-worktrees" class="level3" data-number="5.16.3">
 <h3 data-number="5.16.3" class="anchored" data-anchor-id="git-worktrees"><span class="header-section-number">5.16.3</span> <em>Git</em> worktrees</h3>
@@ -961,7 +957,7 @@ If you find yourself repeatedly instructing the coding agent to perform a partic
 </section>
 <section id="a-checklist-for-ai-assisted-scientific-programming" class="level2" data-number="5.17">
 <h2 data-number="5.17" class="anchored" data-anchor-id="a-checklist-for-ai-assisted-scientific-programming"><span class="header-section-number">5.17</span> A checklist for AI-assisted scientific programming</h2>
-<p>Based on our experiences with AI coding agents, in 2025 a group of us led by Eric Bridgeford published a set of “quick tips” for scientists who use AI-assisted coding tools <span class="citation" data-cites="Bridgeford:2025aa">(<a href="#ref-Bridgeford:2025aa" role="doc-biblioref">Bridgeford <em>et al.</em> 2025</a>)</span>. These synthesize much of what I discussed above, and can serve as a checklist for scientists who wish to approach AI-assisted coding:</p>
+<p>Based on our experiences with AI coding agents, in 2026 a group of us led by Eric Bridgeford published a set of “quick tips” for scientists who use AI-assisted coding tools <span class="citation" data-cites="Bridgeford:2026aa">(<a href="#ref-Bridgeford:2026aa" role="doc-biblioref">Bridgeford <em>et al.</em> 2026</a>)</span>. These synthesize much of what I discussed above, and can serve as a checklist for scientists who wish to approach AI-assisted coding:</p>
 <ol type="1">
 <li><p>Gather background knowledge before implementation</p></li>
 <li><p>Define your problem and distinguish problem framing from coding</p></li>
@@ -999,6 +995,9 @@ Askell, A., Bai, Y., Chen, A., … Kaplan, J. (2021). A general language assista
 </div>
 <div id="ref-Blum:2015aa" class="csl-entry" role="listitem">
 Blum, A., &amp; Hardt, M. (2015). The ladder: A reliable leaderboard for machine learning competitions. Retrieved from <a href="https://arxiv.org/abs/1502.04585">https://arxiv.org/abs/1502.04585</a>
+</div>
+<div id="ref-Bridgeford:2026aa" class="csl-entry" role="listitem">
+Bridgeford, E. W., Campbell, I. D., Chen, Z., … Poldrack, R. A. (2026). <a href="https://doi.org/10.1371/journal.pcbi.1014428">Twelve quick tips for AI-assisted coding in science</a>. <em>PLoS Comput Biol</em>, <strong>22</strong>(7), e1014428.
 </div>
 <div id="ref-Bridgeford:2025aa" class="csl-entry" role="listitem">
 Bridgeford, E. W., Campbell, I., Chen, Z., … Poldrack, R. A. (2025). Ten simple rules for AI-assisted coding in science. Retrieved from <a href="https://arxiv.org/abs/2510.22254">https://arxiv.org/abs/2510.22254</a>
