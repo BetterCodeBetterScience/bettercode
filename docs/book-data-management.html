@@ -454,7 +454,7 @@ Figure&nbsp;7.1: A depiction of the data management lifecycle, from the RDMkit p
 <p>It’s also important to point out that most projects end up using multiple storage solutions for different portions of the data lifecycle, given that the considerations listed above have varying importance at different stages.</p>
 <section id="file-system-storage" class="level3" data-number="7.5.1">
 <h3 data-number="7.5.1" class="anchored" data-anchor-id="file-system-storage"><span class="header-section-number">7.5.1</span> File system storage</h3>
-<p>A file system is an organized system for naming and locating computer files on a storage system such as a hard disk. Readers of this book will undoubtedly be familiar with the file systems present on Mac, Windows, or UNIX/Linux systems, which represent a hierarchical <em>tree</em> of folders and files. Here is an example of the file tree for the source code folder in the book project (trimmed for this example):</p>
+<p>A file system is an organized system for naming and locating computer files on a storage system such as a hard disk. Readers of this book will undoubtedly be familiar with the file systems present on Mac, Windows, or UNIX/Linux systems, which represent a hierarchical <em>tree</em> of folders and files. Here is an example of the file tree for the source code folder in an early version of this book project (trimmed for this example):</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> tree <span class="at">-L</span> 2 src</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">tree</span> src <span class="at">-L</span> 2</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">src</span></span>
@@ -548,7 +548,7 @@ If a research group is going to use cloud drives for storage, it is essential to
 <p>One important feature of relational databases is that they generally implement features to ensure data integrity and reliability. These are often referred to as the <em>ACID</em> properties, which refer to individual actions on the database known as <em>transactions</em>:</p>
 <ul>
 <li><p><em>Atomicity</em>: Transactions are atomic, meaning that they either commit an entire transaction or none at all: there are no partial transactions. If an attempt to commit a transaction fails then the database remains in the state it was in prior to the failed attempt.</p></li>
-<li><p><em>Consistency</em>: A transaction is required to leave the database in a valid state. Any transaction that attempts to violate any constraints or rules (such as a requirement that every measurement includes a valid device key) will be rejected.</p></li>
+<li><p><em>Consistency</em>: A transaction is required to leave the database in a valid state. Any transaction that attempts to violate any constraints or rules will be rejected.</p></li>
 <li><p><em>Isolation</em>: Individual transactions do not interfere with one another, such that they would never see any partial changes due to another transaction. Thus, one can submit many transactions at once and be sure that they will each be processed correctly without interference from others.</p></li>
 <li><p><em>Durability</em>: Transactions are durable, such that once they are written they will be permanent despite failures such as power outages or system crashes (as long as the server is not damaged).</p></li>
 </ul>
@@ -556,7 +556,7 @@ If a research group is going to use cloud drives for storage, it is essential to
 </section>
 <section id="analytical-databases" class="level4" data-number="7.5.4.2">
 <h4 data-number="7.5.4.2" class="anchored" data-anchor-id="analytical-databases"><span class="header-section-number">7.5.4.2</span> Analytical databases</h4>
-<p>There is a particular kind of relational database known as an <em>analytical database</em> that is specialized for operations that focus on columns in the database, compared to the focus on individual records (rows) in a standard relational database; these are often referred to as <em>OLAP</em> (online analytical processing) databases. One widely-used analytical database in the Python ecosystem is <em>DuckDB</em>, which supports very fast columnar operations on large datasets, and integrates well with Pandas and other tools. Unlike traditional relational database systems, it doesn’t require any specialized server setup. In the later chapter on performance optimization I will show how analytic databases can be used to perform some types of analytic computations very quickly.</p>
+<p>There is a particular kind of relational database known as an <em>analytical database</em> that is specialized for operations that focus on columns in the database, compared to the focus on individual records (rows) in a standard relational database; these are often referred to as <em>OLAP</em> (online analytical processing) databases. One widely-used analytical database in the Python ecosystem is <em>DuckDB</em>, which supports very fast columnar operations on large datasets, and integrates well with <em>pandas</em> and other tools. Unlike traditional relational database systems, it doesn’t require any specialized server setup. In the later chapter on performance optimization I will show how analytic databases can be used to perform some types of analytic computations very quickly.</p>
 </section>
 <section id="nosql-databases" class="level4" data-number="7.5.4.3">
 <h4 data-number="7.5.4.3" class="anchored" data-anchor-id="nosql-databases"><span class="header-section-number">7.5.4.3</span> NoSQL databases</h4>
@@ -567,7 +567,7 @@ If a research group is going to use cloud drives for storage, it is essential to
 <p><strong>Graph databases</strong></p>
 <p>A graph database is built to efficiently store and query graph-structured data. These are data where the primary features of interest for querying are the relationships between entities, rather than the entities themselves. Scientific examples could include social network relationships, protein-protein interactions, or connections between neurons or brain areas. Graph databases are particularly good at finding multi-step relationships within the graph, which are much more difficult to find using a relational database or document store. A commonly used graph database is <em>Neo4j</em>, which has its own query language called <em>Cypher</em> that is specifically designed for queries on graph structure.</p>
 <p><strong>Vector databases</strong></p>
-<p>A relatively recent entry into the database field is the <em>vector database</em>, which is optimized for finding similar numerical vectors. These have become essential in the context of AI, because they can be used to quickly find similar items that are embedded in a vector space, typically using neural networks. These items can include text documents, images, molecular structures, or any other kind of data that can be embedded in a vector space. Vector databases differ in that they can return ranked similarity ratings in addition to a discrete set of matches, and thus they are best for performing analyses that involve similarity-based search. Here too the boundaries have become fuzzy, with extensions to relational databases like PostgreSQL that allow them to be used as vector databases.</p>
+<p>A relatively recent entry into the database field is the <em>vector database</em>, which is optimized for finding similar numerical vectors. These have become essential in the context of AI, because they can be used to quickly find similar items that are embedded in a vector space, typically using neural networks. These items can include text documents, images, molecular structures, or any other kind of data that can be embedded in a vector space. Vector databases differ in that they can return ranked similarity ratings in addition to a discrete set of matches, and thus they are best for performing analyses that involve similarity-based search. Here too the boundaries have become fuzzy, with extensions to relational databases like <em>PostgreSQL</em> that allow them to be used as vector databases.</p>
 </section>
 </section>
 </section>
@@ -1121,7 +1121,7 @@ Table&nbsp;7.7: Example of untidy tabular data with variables stored in both row
 <thead>
 <tr class="header">
 <th style="text-align: left;">site</th>
-<th style="text-align: left;">Cancer</th>
+<th style="text-align: left;">Measure</th>
 <th style="text-align: left;">Stage1</th>
 <th style="text-align: left;">Stage2</th>
 <th style="text-align: left;">Stage3</th>
@@ -1131,223 +1131,164 @@ Table&nbsp;7.7: Example of untidy tabular data with variables stored in both row
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">H1</td>
-<td style="text-align: left;">Lng</td>
-<td style="text-align: left;">44</td>
+<td style="text-align: left;">Cases</td>
+<td style="text-align: left;">46</td>
+<td style="text-align: left;">27</td>
+<td style="text-align: left;">38</td>
 <td style="text-align: left;">32</td>
-<td style="text-align: left;">21</td>
-<td style="text-align: left;">28</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">H1</td>
-<td style="text-align: left;">Prs</td>
-<td style="text-align: left;">48</td>
+<td style="text-align: left;">Deaths</td>
+<td style="text-align: left;">3</td>
+<td style="text-align: left;">6</td>
+<td style="text-align: left;">15</td>
 <td style="text-align: left;">24</td>
-<td style="text-align: left;">44</td>
-<td style="text-align: left;">34</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">H2</td>
-<td style="text-align: left;">Lng</td>
-<td style="text-align: left;">22</td>
-<td style="text-align: left;">30</td>
-<td style="text-align: left;">22</td>
-<td style="text-align: left;">45</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">H2</td>
-<td style="text-align: left;">Prs</td>
-<td style="text-align: left;">26</td>
-<td style="text-align: left;">49</td>
+<td style="text-align: left;">Cases</td>
+<td style="text-align: left;">37</td>
+<td style="text-align: left;">48</td>
 <td style="text-align: left;">31</td>
-<td style="text-align: left;">32</td>
+<td style="text-align: left;">27</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">H2</td>
+<td style="text-align: left;">Deaths</td>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">11</td>
+<td style="text-align: left;">13</td>
+<td style="text-align: left;">21</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">H3</td>
-<td style="text-align: left;">Lng</td>
-<td style="text-align: left;">48</td>
-<td style="text-align: left;">40</td>
-<td style="text-align: left;">26</td>
+<td style="text-align: left;">Cases</td>
+<td style="text-align: left;">25</td>
+<td style="text-align: left;">37</td>
 <td style="text-align: left;">33</td>
+<td style="text-align: left;">23</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">H3</td>
-<td style="text-align: left;">Prs</td>
-<td style="text-align: left;">46</td>
-<td style="text-align: left;">33</td>
-<td style="text-align: left;">24</td>
-<td style="text-align: left;">25</td>
+<td style="text-align: left;">Deaths</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">8</td>
+<td style="text-align: left;">14</td>
+<td style="text-align: left;">18</td>
 </tr>
 </tbody>
 </table>
 </div>
 </figure>
 </div>
-<p>Here we can melt the data frame to collect the Stage columns:</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>df_both_tidy <span class="op">=</span> pd.melt(df_both, id_vars<span class="op">=</span>[<span class="st">"site"</span>, <span class="st">"Cancer"</span>], </span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    var_name<span class="op">=</span><span class="st">"Stage"</span>, value_name<span class="op">=</span><span class="st">"Frequency"</span>)</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>df_both_tidy.Stage <span class="op">=</span> df_both_tidy.Stage.<span class="bu">str</span>.replace(<span class="st">"Stage"</span>, <span class="st">""</span>).astype(<span class="bu">int</span>)</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(df_both_tidy.to_markdown(index<span class="op">=</span><span class="va">False</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Here we can melt the data frame to collect the Stage columns and then pivot the data frame to make it tidy:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>    df_both_long <span class="op">=</span> pd.melt(</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>        df_both,</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>        id_vars<span class="op">=</span>[<span class="st">"site"</span>, <span class="st">"Measure"</span>],</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>        var_name<span class="op">=</span><span class="st">"Stage"</span>,</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        value_name<span class="op">=</span><span class="st">"Value"</span>,</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    df_both_long.Stage <span class="op">=</span> (</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        df_both_long.Stage.<span class="bu">str</span>.replace(<span class="st">"Stage"</span>, <span class="st">""</span>).astype(<span class="bu">int</span>)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    df_both_tidy <span class="op">=</span> df_both_long.pivot(</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>        index<span class="op">=</span>[<span class="st">"site"</span>, <span class="st">"Stage"</span>],</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>        columns<span class="op">=</span><span class="st">"Measure"</span>,</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>        values<span class="op">=</span><span class="st">"Value"</span>,</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>    ).reset_index()</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>    df_both_tidy.columns.name <span class="op">=</span> <span class="va">None</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(df_both_tidy.to_markdown(index<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>    </span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>The results are shown in <a href="#tbl-tidy-both" class="quarto-xref">Table&nbsp;<span>7.8</span></a>.</p>
 <div id="tbl-tidy-both" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-tidy-both-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;7.8: Example of tidy tabular data with site, cancer type, stage, and frequency
+Table&nbsp;7.8: Example of tidy tabular data with site, stage, cases, and deaths
 </figcaption>
 <div aria-describedby="tbl-tidy-both-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
 <thead>
 <tr class="header">
 <th style="text-align: left;">site</th>
-<th style="text-align: left;">Cancer</th>
 <th style="text-align: left;">Stage</th>
-<th style="text-align: left;">Frequency</th>
+<th style="text-align: left;">Cases</th>
+<th style="text-align: left;">Deaths</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">H1</td>
-<td style="text-align: left;">Lng</td>
-<td style="text-align: left;">1</td>
-<td style="text-align: left;">44</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">H1</td>
-<td style="text-align: left;">Prs</td>
-<td style="text-align: left;">1</td>
-<td style="text-align: left;">48</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">H2</td>
-<td style="text-align: left;">Lng</td>
-<td style="text-align: left;">1</td>
-<td style="text-align: left;">22</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">H2</td>
-<td style="text-align: left;">Prs</td>
-<td style="text-align: left;">1</td>
-<td style="text-align: left;">26</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">H3</td>
-<td style="text-align: left;">Lng</td>
-<td style="text-align: left;">1</td>
-<td style="text-align: left;">48</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">H3</td>
-<td style="text-align: left;">Prs</td>
 <td style="text-align: left;">1</td>
 <td style="text-align: left;">46</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">H1</td>
-<td style="text-align: left;">Lng</td>
-<td style="text-align: left;">2</td>
-<td style="text-align: left;">32</td>
+<td style="text-align: left;">3</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">H1</td>
-<td style="text-align: left;">Prs</td>
 <td style="text-align: left;">2</td>
+<td style="text-align: left;">27</td>
+<td style="text-align: left;">6</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">H1</td>
+<td style="text-align: left;">3</td>
+<td style="text-align: left;">38</td>
+<td style="text-align: left;">15</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">H1</td>
+<td style="text-align: left;">4</td>
+<td style="text-align: left;">32</td>
 <td style="text-align: left;">24</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">H2</td>
-<td style="text-align: left;">Lng</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">37</td>
 <td style="text-align: left;">2</td>
-<td style="text-align: left;">30</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">H2</td>
-<td style="text-align: left;">Prs</td>
 <td style="text-align: left;">2</td>
-<td style="text-align: left;">49</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">H3</td>
-<td style="text-align: left;">Lng</td>
-<td style="text-align: left;">2</td>
-<td style="text-align: left;">40</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">H3</td>
-<td style="text-align: left;">Prs</td>
-<td style="text-align: left;">2</td>
-<td style="text-align: left;">33</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">H1</td>
-<td style="text-align: left;">Lng</td>
-<td style="text-align: left;">3</td>
-<td style="text-align: left;">21</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">H1</td>
-<td style="text-align: left;">Prs</td>
-<td style="text-align: left;">3</td>
-<td style="text-align: left;">44</td>
+<td style="text-align: left;">48</td>
+<td style="text-align: left;">11</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">H2</td>
-<td style="text-align: left;">Lng</td>
-<td style="text-align: left;">3</td>
-<td style="text-align: left;">22</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">H2</td>
-<td style="text-align: left;">Prs</td>
 <td style="text-align: left;">3</td>
 <td style="text-align: left;">31</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">H3</td>
-<td style="text-align: left;">Lng</td>
-<td style="text-align: left;">3</td>
-<td style="text-align: left;">26</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">H3</td>
-<td style="text-align: left;">Prs</td>
-<td style="text-align: left;">3</td>
-<td style="text-align: left;">24</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">H1</td>
-<td style="text-align: left;">Lng</td>
-<td style="text-align: left;">4</td>
-<td style="text-align: left;">28</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">H1</td>
-<td style="text-align: left;">Prs</td>
-<td style="text-align: left;">4</td>
-<td style="text-align: left;">34</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">H2</td>
-<td style="text-align: left;">Lng</td>
-<td style="text-align: left;">4</td>
-<td style="text-align: left;">45</td>
+<td style="text-align: left;">13</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">H2</td>
-<td style="text-align: left;">Prs</td>
 <td style="text-align: left;">4</td>
-<td style="text-align: left;">32</td>
+<td style="text-align: left;">27</td>
+<td style="text-align: left;">21</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">H3</td>
-<td style="text-align: left;">Lng</td>
-<td style="text-align: left;">4</td>
-<td style="text-align: left;">33</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">H3</td>
-<td style="text-align: left;">Prs</td>
-<td style="text-align: left;">4</td>
+<td style="text-align: left;">1</td>
 <td style="text-align: left;">25</td>
+<td style="text-align: left;">1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">H3</td>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">37</td>
+<td style="text-align: left;">8</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">H3</td>
+<td style="text-align: left;">3</td>
+<td style="text-align: left;">33</td>
+<td style="text-align: left;">14</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">H3</td>
+<td style="text-align: left;">4</td>
+<td style="text-align: left;">23</td>
+<td style="text-align: left;">18</td>
 </tr>
 </tbody>
 </table>
@@ -1586,7 +1527,7 @@ Figure&nbsp;7.4: An example of a simple graph generated using <code>networkx</co
 <h3 data-number="7.9.2" class="anchored" data-anchor-id="data-filefolder-naming-conventions"><span class="header-section-number">7.9.2</span> Data file/folder naming conventions</h3>
 <p>From my standpoint, the most important consideration for naming of files and folders is the ability to automatically parse the file/folder names. While there are many possible ways to do this, I prefer the approach used in the Brain Imaging Data Structure (BIDS), which our group was involved in developing <span class="citation" data-cites="Gorgolewski:2016aa">(<a href="#ref-Gorgolewski:2016aa" role="doc-biblioref">Gorgolewski <em>et al.</em> 2016</a>)</span>. This is a standard for organizing a wide range of brain imaging data types, but the strategy behind the standard is applicable to almost any scientific data type that uses flat files. The basic idea is to embed a set of key-value pairs in the name, along with a suffix that defines the data type and a file type extension for files. The schema looks like this:</p>
 <p><code>&lt;key&gt;-&lt;value&gt;_&lt;key&gt;-&lt;value&gt;_suffix.extension</code></p>
-<p>This is useful because it is very easy to automatically parse such a file name. For example, let’s say we have a file called ‘sub-001_sess-1A_desc-Diffusion_fa.nii.gz’. We can easily parse file names like this as follows, also including validation to check that the filename meets the formatting standard before we try to parse it:</p>
+<p>This is useful because it is very easy to automatically parse such a file name. For example, let’s say we have a file called ‘sub-001_ses-1A_desc-Diffusion_fa.nii.gz’. We can easily parse file names like this as follows, also including validation to check that the filename meets the formatting standard before we try to parse it:</p>
 <div class="sourceCode" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> re</span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>filename <span class="op">=</span> <span class="st">'sub-001_ses-1A_desc-Diffusion_fa.nii.gz'</span></span>
@@ -1613,7 +1554,7 @@ Figure&nbsp;7.4: An example of a simple graph generated using <code>networkx</co
 <span id="cb15-24"><a href="#cb15-24" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb15-25"><a href="#cb15-25" aria-hidden="true" tabindex="-1"></a>extension, key_values <span class="op">=</span> split_filename(filename)</span>
 <span id="cb15-26"><a href="#cb15-26" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(key_values)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<div class="sourceCode" id="cb16"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">{</span><span class="st">'desc'</span><span class="ex">:</span> <span class="st">'Diffusion'</span>, <span class="st">'ses'</span>: <span class="st">'1A'</span>, <span class="st">'sub'</span>: <span class="st">'001'</span>, <span class="st">'suffix'</span>: <span class="st">'fa'</span>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb16"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">{</span><span class="st">'sub'</span><span class="ex">:</span> <span class="st">'001'</span>, <span class="st">'ses'</span>: <span class="st">'1A'</span>, <span class="st">'desc'</span>: <span class="st">'Diffusion'</span>, <span class="st">'suffix'</span>: <span class="st">'fa'</span>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>This is very useful because it allows one to easily query a large set of files for particular key-value pairs, and also allows one to easily parse the key-value pairs for a particular file.</p>
 <p>It’s worth noting that using a naming scheme like this requires strict attention to naming hygiene. In particular, it’s essential to ensure that the delimiter characters (“-”, “_”, and “.”) don’t accidentally get used within the values. For example, if one were using an analysis called “IS-RSA”, using this for the description (e.g., “’sub-001_ses-1A_desc-IS-RSA_corr.zarr”) would cause file parsing to fail.</p>
 </section>
@@ -1811,7 +1752,7 @@ Figure&nbsp;7.6: A depiction of the PROV data model entities and relations. (www
  - (O) Internet Protocol (IP) addresses
  - (P) Biometric identifiers, including finger and voice prints
  - (Q) Full-face photographs and any comparable images
- - (R) Any other unique identifying number, characteristic, or code, except as permitted by paragraph (c) of this section [Paragraph (c) is presented below in the section “Re-identification”]; and
+ - (R) Any other unique identifying number, characteristic, or code, except as permitted by paragraph (c) of this section; and
 
 (ii) The covered entity does not have actual knowledge that the information could be used alone or in combination with other information to identify an individual who is a subject of the information.</code></pre>
 <p>In the US, deidentification of data is generally sufficient to render them non-sensitive, whereas this is generally <em>not</em> the case in European countries covered by the General Data Protection Regulation (GDPR). Readers in countries covered by GDPR should consult with local data protection experts since the GDPR regulations are also differently interpreted between institutions.</p>
@@ -1827,12 +1768,12 @@ Figure&nbsp;7.6: A depiction of the PROV data model entities and relations. (www
 <p>In the case of original data we never want to allow any changes, but for derived data we will often end up making changes to our workflows that result in changes in the data. As an example, let’s say that we are analyzing RNA-sequencing data, and we receive a notice that a bug was found in the specific version of STAR that we had used for sequence alignment. We would like to be able to track these changes, so that we know which data we are working with at any point in time. In many laboratories, this is achieved through file naming, resulting in a menagerie of files with names like “dataset_new_fixed_v2.tsv”. This can make it difficult to determine exactly which data were used in any analysis. In Chapter 2 we discussed the many reasons why we use version control for code, and many of those also apply to data as well. In the case of data, it is particularly important to be able to track the what, when, and why of any changes to the data, which is exactly the purpose of version control systems.</p>
 <section id="using-git-for-data-version-control" class="level3" data-number="7.14.1">
 <h3 data-number="7.14.1" class="anchored" data-anchor-id="using-git-for-data-version-control"><span class="header-section-number">7.14.1</span> Using <em>git</em> for data version control</h3>
-<p>When the relevant data are small (e.g., smaller than a few megabytes) and stored in a text format (such as CSV/TSV), one can simply use <em>git</em> to track changes in the data. (We will discuss in a later chapter why GitHub is not an optimal platform for sharing data, at least not on its own.).</p>
-<p>However, <em>git</em> does not work well for version control on larger datasets using binary data files, particularly when they are stored in a compressed format (as is true for many image file formats such as <em>PNG</em> and <em>JPEG</em>). <em>Git</em> stores a complete snapshot of each file, but it keeps the repository compact using <em>delta compression</em> when it packs the database, storing only the binary changes between versions. This works well with code since small changes in the text result in small binary differences; however, because information is spread across the file for compressed binary data files, a small change in the file can result in large binary differences such that the database has to store nearly complete copies for each version, which bloats the database and slows performance.</p>
+<p>When the relevant data are small (e.g., smaller than a few megabytes) and stored in a text format (such as CSV/TSV), one can simply use <em>Git</em> to track changes in the data. (We will discuss in a later chapter why GitHub is not an optimal platform for sharing data, at least not on its own.).</p>
+<p>However, <em>Git</em> does not work well for version control on larger datasets using binary data files, particularly when they are stored in a compressed format (as is true for many image file formats such as <em>PNG</em> and <em>JPEG</em>). <em>Git</em> stores a complete snapshot of each file, but it keeps the repository compact using <em>delta compression</em> when it packs the database, storing only the binary changes between versions. This works well with code since small changes in the text result in small binary differences; however, because information is spread across the file for compressed binary data files, a small change in the file can result in large binary differences such that the database has to store nearly complete copies for each version, which bloats the database and slows performance.</p>
 </section>
 <section id="using-datalad-for-version-control-on-larger-datasets" class="level3" data-number="7.14.2">
 <h3 data-number="7.14.2" class="anchored" data-anchor-id="using-datalad-for-version-control-on-larger-datasets"><span class="header-section-number">7.14.2</span> Using <em>DataLad</em> for version control on larger datasets</h3>
-<p>A solution to this problem is to use a version control tool that is specifically designed for large data. There are several tools that address this problem; we will focus on <em>DataLad</em> (datalad.org), which is a data management system that functions very similarly to git. It is based on a tool called <em>git-annex</em>, but provides much greater ease of use for researchers. (Full disclosure: Our group collaborates with the <em>DataLad</em> group and our grants have supported some of their development work.)</p>
+<p>A solution to this problem is to use a version control tool that is specifically designed for large data. There are several tools that address this problem; we will focus on <em>DataLad</em> (datalad.org), which is a data management system that functions very similarly to git. It is based on a tool called <em>git-annex</em>, but provides greater ease of use for researchers. (Full disclosure: Our group collaborates with the <em>DataLad</em> group and our grants have supported some of their development work.)</p>
 <p>An important note: <em>DataLad</em> is quite powerful but has a significant learning curve, and takes a bit of time to get accustomed to. In particular, its use of symbolic links can sometimes confuse new users. The learning curve means that it’s probably only worthwhile for large groups with very large and changing datasets to manage. Having said that, let’s look at some simple examples to show how it works.</p>
 <section id="creating-a-local-datalad-dataset" class="level4" data-number="7.14.2.1">
 <h4 data-number="7.14.2.1" class="anchored" data-anchor-id="creating-a-local-datalad-dataset"><span class="header-section-number">7.14.2.1</span> Creating a local <em>DataLad</em> dataset</h4>
