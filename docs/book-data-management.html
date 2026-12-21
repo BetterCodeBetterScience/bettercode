@@ -307,7 +307,7 @@ div.csl-indent {
   </ul></li>
   <li><a href="#metadata" id="toc-metadata" class="nav-link" data-scroll-target="#metadata"><span class="header-section-number">7.10</span> Metadata</a>
   <ul class="collapse">
-  <li><a href="#metadata-file-formats" id="toc-metadata-file-formats" class="nav-link" data-scroll-target="#metadata-file-formats"><span class="header-section-number">7.10.1</span> Metadata file formats</a></li>
+  <li><a href="#sec:metadata-file-formats" id="toc-sec:metadata-file-formats" class="nav-link" data-scroll-target="#sec\:metadata-file-formats"><span class="header-section-number">7.10.1</span> Metadata file formats</a></li>
   </ul></li>
   <li><a href="#data-documentation" id="toc-data-documentation" class="nav-link" data-scroll-target="#data-documentation"><span class="header-section-number">7.11</span> Data documentation</a>
   <ul class="collapse">
@@ -336,7 +336,7 @@ div.csl-indent {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Data Organization and Management</span></h1>
+<h1 class="title"><span id="ch:data-management" class="quarto-section-identifier"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Data Organization and Management</span></span></h1>
 </div>
 
 
@@ -400,7 +400,7 @@ div.csl-indent {
 </section>
 <section id="the-data-lifecycle" class="level2" data-number="7.2">
 <h2 data-number="7.2" class="anchored" data-anchor-id="the-data-lifecycle"><span class="header-section-number">7.2</span> The data lifecycle</h2>
-<p>An important concept in research data management is the <em>data lifecycle</em>, which describes the role of data management in each of the different stages of a research project. <a href="#fig-lifecycle" class="quarto-xref">Figure&nbsp;<span>7.1</span></a> shows an example of how the <em>RDMkit</em> project outlines the stages of the data lifecycle<a href="#fn4" class="footnote-ref" id="fnref4" role="doc-noteref"><sup>4</sup></a>. This figure highlights the fact that data management should be part of the discussion at each stage in a project. In this chapter I will discuss several of the stages in the data lifecycle in detail, though I leave in-depth discussion of data processing and analysis workflows to a later chapter.</p>
+<p>An important concept in research data management is the <em>data lifecycle</em>, which describes the role of data management in each of the different stages of a research project. <a href="#fig-lifecycle" class="quarto-xref">Figure&nbsp;<span>7.1</span></a> shows an example of how the <em>RDMkit</em> project outlines the stages of the data lifecycle<a href="#fn4" class="footnote-ref" id="fnref4" role="doc-noteref"><sup>4</sup></a>. This figure highlights the fact that data management should be part of the discussion at each stage in a project. In this chapter I will discuss several of the stages in the data lifecycle in detail, though I leave in-depth discussion of data processing and analysis workflows to Chapter&nbsp;<a href="book-workflows.html" data-reference-type="ref" data-reference="ch:workflows">[ch:workflows]</a>.</p>
 <div id="fig-lifecycle" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-lifecycle-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -541,7 +541,7 @@ If a research group is going to use cloud drives for storage, it is essential to
 <section id="database-storage" class="level3" data-number="7.5.4">
 <h3 data-number="7.5.4" class="anchored" data-anchor-id="database-storage"><span class="header-section-number">7.5.4</span> Database storage</h3>
 <p>In some areas of science, such as genomics, it is common to store data using <em>database systems</em> rather than files on a filesystem. A database system is a software system that stores data records and allows the user to query the records based on specific features and to add, modify, or delete records. A database system can run locally on one’s own computer, or can be accessed remotely via the Internet; most cloud computing providers provide database systems that can be hosted virtually, providing access to storage space that is limited only by one’s budget.</p>
-<p>There are many potential benefits to the use of database storage that will be outlined below. However, one important factor in the choice of database versus flat file storage is what software tools will be used to analyze the data. If the analyses are primarily being performed using custom code in Python or R, then it is relatively easy to either retrieve information from a database or load data from a flat file. However, in some fields (including the field of neuroimaging where I work) it is common to use software packages that are built to process flat files, which strongly drives researchers in the field towards that approach.</p>
+<p>There are many potential benefits to the use of database storage, further described in the remainder of this section. However, one important factor in the choice of database versus flat file storage is what software tools will be used to analyze the data. If the analyses are primarily being performed using custom code in Python or R, then it is relatively easy to either retrieve information from a database or load data from a flat file. However, in some fields (including the field of neuroimaging where I work) it is common to use software packages that are built to process flat files, which strongly drives researchers in the field towards that approach.</p>
 <section id="relational-databases" class="level4" data-number="7.5.4.1">
 <h4 data-number="7.5.4.1" class="anchored" data-anchor-id="relational-databases"><span class="header-section-number">7.5.4.1</span> Relational databases</h4>
 <p>The best known form of database is the <em>relational database</em>, which organizes tabular data into a set of tables with well-defined relationships between them. They also enable queries using a query language, of which Structured Query Language (SQL) is a well-known example. For me, SQL has always been one of those things that I use just infrequently enough that I never actually learn it. Fortunately, LLMs are very good at translating natural language into SQL queries, lowering the barrier of entry for researchers who want to try out database storage.</p>
@@ -556,7 +556,7 @@ If a research group is going to use cloud drives for storage, it is essential to
 </section>
 <section id="analytical-databases" class="level4" data-number="7.5.4.2">
 <h4 data-number="7.5.4.2" class="anchored" data-anchor-id="analytical-databases"><span class="header-section-number">7.5.4.2</span> Analytical databases</h4>
-<p>There is a particular kind of relational database known as an <em>analytical database</em> that is specialized for operations that focus on columns in the database, compared to the focus on individual records (rows) in a standard relational database; these are often referred to as <em>OLAP</em> (online analytical processing) databases. One widely-used analytical database in the Python ecosystem is <em>DuckDB</em>, which supports very fast columnar operations on large datasets, and integrates well with <em>pandas</em> and other tools. Unlike traditional relational database systems, it doesn’t require any specialized server setup. In the later chapter on performance optimization I will show how analytic databases can be used to perform some types of analytic computations very quickly.</p>
+<p>There is a particular kind of relational database known as an <em>analytical database</em> that is specialized for operations that focus on columns in the database, compared to the focus on individual records (rows) in a standard relational database; these are often referred to as <em>OLAP</em> (online analytical processing) databases. One widely-used analytical database in the Python ecosystem is <em>DuckDB</em>, which supports very fast columnar operations on large datasets, and integrates well with <em>pandas</em> and other tools. Unlike traditional relational database systems, it doesn’t require any specialized server setup. In Chapter&nbsp;<a href="book-performance.html" data-reference-type="ref" data-reference="ch:performance">[ch:performance]</a> on performance optimization I will show how analytic databases can be used to perform some types of analytic computations very quickly.</p>
 </section>
 <section id="nosql-databases" class="level4" data-number="7.5.4.3">
 <h4 data-number="7.5.4.3" class="anchored" data-anchor-id="nosql-databases"><span class="header-section-number">7.5.4.3</span> NoSQL databases</h4>
@@ -589,7 +589,7 @@ If a research group is going to use cloud drives for storage, it is essential to
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="ex">081404b3d2ae5bf599add15b7445ac07</span>  file1.txt</span>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> md5sum file2.txt                                                      </span>
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="ex">186e4cee4e00635b35be4236193f33fb</span>  file2.txt</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>There are various types of checksums, such as MD5 (used in the example above) or SHA-1, any of which should be suitable for validating file identity (though they are not strong enough for cryptographic purposes; SHA-256 is recommended for those cases). However, the different methods produce different checksums so it’s important to document which method was used to create them.</p>
+<p>There are various types of checksums, such as MD5 (used in Listing&nbsp;<a href="#lst:md5sum" data-reference-type="ref" data-reference="lst:md5sum">[lst:md5sum]</a>) or SHA-1, any of which should be suitable for validating file identity (though they are not strong enough for cryptographic purposes; SHA-256 is recommended for those cases). However, the different methods produce different checksums so it’s important to document which method was used to create them.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -737,7 +737,8 @@ Table&nbsp;7.2: Example of long tabular data format with individual measurements
 <li><p>each type of observational unit is a table.</p></li>
 </ul>
 <p>It’s easiest to understand these concepts by looking at some examples of datasets that <em>are not</em> tidy, following the examples laid out by <span class="citation" data-cites="Wickham:2014aa">(<a href="#ref-Wickham:2014aa" role="doc-biblioref">Wickham 2014</a>)</span></p>
-<p><strong>Column headers are values, not variable names</strong></p>
+<section id="column-headers-are-values-not-variable-names" class="level5" data-number="7.8.1.1.1">
+<h5 data-number="7.8.1.1.1" class="anchored" data-anchor-id="column-headers-are-values-not-variable-names"><span class="header-section-number">7.8.1.1.1</span> Column headers are values, not variable names</h5>
 <p>Sometimes data are spread across columns where each column refers to a different value of the variable. For example, the following table shows cancer pathology data from three hospitals, with different columns quantifying the number of samples falling into each of four different tumor stages, as shown in <a href="#tbl-untidy-data" class="quarto-xref">Table&nbsp;<span>7.3</span></a>.</p>
 <div id="tbl-untidy-data" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
@@ -870,7 +871,9 @@ Table&nbsp;7.4: Example of tidy tabular data with site, stage, and frequency
 </div>
 </figure>
 </div>
-<p><strong>Columns defined by values of multiple variables</strong></p>
+</section>
+<section id="columns-defined-by-values-of-multiple-variables" class="level5" data-number="7.8.1.1.2">
+<h5 data-number="7.8.1.1.2" class="anchored" data-anchor-id="columns-defined-by-values-of-multiple-variables"><span class="header-section-number">7.8.1.1.2</span> Columns defined by values of multiple variables</h5>
 <p>This pattern takes the previous one a step further, by defining columns based on the values of more than one variable. For example, let’s say that there data for both lung and prostate cancer, as shown in <a href="#tbl-untidy-multiple-variables" class="quarto-xref">Table&nbsp;<span>7.5</span></a>.</p>
 <div id="tbl-untidy-multiple-variables" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
@@ -1109,7 +1112,9 @@ Table&nbsp;7.6: Example of tidy tabular data with site, cancer type, stage, and 
 </div>
 </figure>
 </div>
-<p><strong>Variables are stored in both rows and columns</strong></p>
+</section>
+<section id="variables-are-stored-in-both-rows-and-columns" class="level5" data-number="7.8.1.1.3">
+<h5 data-number="7.8.1.1.3" class="anchored" data-anchor-id="variables-are-stored-in-both-rows-and-columns"><span class="header-section-number">7.8.1.1.3</span> Variables are stored in both rows and columns</h5>
 <p>We could also have some variables denoted by their own column with others split across columns, as shown in <a href="#tbl-untidy-both" class="quarto-xref">Table&nbsp;<span>7.7</span></a>.</p>
 <div id="tbl-untidy-both" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
@@ -1295,10 +1300,13 @@ Table&nbsp;7.8: Example of tidy tabular data with site, stage, cases, and deaths
 </div>
 </figure>
 </div>
-<p><strong>Single type of observational unit spread across multiple tables</strong></p>
+</section>
+<section id="single-type-of-observational-unit-spread-across-multiple-tables" class="level5" data-number="7.8.1.1.4">
+<h5 data-number="7.8.1.1.4" class="anchored" data-anchor-id="single-type-of-observational-unit-spread-across-multiple-tables"><span class="header-section-number">7.8.1.1.4</span> Single type of observational unit spread across multiple tables</h5>
 <p>Sometimes we might have different data frames for each observation unit, such as a different data frame for each hospital in our example. To fix this we can simply merge the data frames by concatenating them:</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>df_merged <span class="op">=</span> pd.concat([df1, df2, df3], ignore_index<span class="op">=</span><span class="va">True</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>This assumes that there is a variable that defines different groups (in this case <code>site</code>); otherwise that would need to be added before concatenation.</p>
+</section>
 </section>
 <section id="tabular-file-formats" class="level4" data-number="7.8.1.2">
 <h4 data-number="7.8.1.2" class="anchored" data-anchor-id="tabular-file-formats"><span class="header-section-number">7.8.1.2</span> Tabular file formats</h4>
@@ -1399,7 +1407,7 @@ Figure&nbsp;7.3: File sizes and read/write times for a sparse dataset stored usi
 </figcaption>
 </figure>
 </div>
-<p>The results of these benchmarking tests are show in <a href="#fig-storage_benchmark" class="quarto-xref">Figure&nbsp;<span>7.3</span></a>. For file size we see that the <em>Zarr</em> and <em>HDF5</em> file sizes are roughly five times smaller than the uncompressed <em>NumPy</em> file format, and that there doesn’t seem to be a difference in terms of file size between the two compression methods. For write times we see that <em>NumPy</em> is blazingly fast: roughly 10 times faster than <em>Zarr</em>, and roughly 60-100 times faster than <em>HDF5</em> depending on the compression method. For read times, both compressed methods were again slower than <em>NumPy</em>, and <em>Zarr</em> was again substantially faster than <em>HDF5</em>. It’s important to point out that the results of these kinds of simulations will depend critically on the nature of the data. In addition, I didn’t manipulate the chunking scheme used for the data by <em>Zarr</em> and <em>HDF5</em>; as I will show in Chapter 10, these can have a significant impact on the performance of these methods.</p>
+<p>The results of these benchmarking tests are show in <a href="#fig-storage_benchmark" class="quarto-xref">Figure&nbsp;<span>7.3</span></a>. For file size we see that the <em>Zarr</em> and <em>HDF5</em> file sizes are roughly five times smaller than the uncompressed <em>NumPy</em> file format, and that there doesn’t seem to be a difference in terms of file size between the two compression methods. For write times we see that <em>NumPy</em> is blazingly fast: roughly 10 times faster than <em>Zarr</em>, and roughly 60-100 times faster than <em>HDF5</em> depending on the compression method. For read times, both compressed methods were again slower than <em>NumPy</em>, and <em>Zarr</em> was again substantially faster than <em>HDF5</em>. It’s important to point out that the results of these kinds of simulations will depend critically on the nature of the data. In addition, I didn’t manipulate the chunking scheme used for the data by <em>Zarr</em> and <em>HDF5</em>; as I will show in Chapter&nbsp;<a href="book-performance.html" data-reference-type="ref" data-reference="ch:performance">[ch:performance]</a>, these can have a significant impact on the performance of these methods.</p>
 <p>As a default, I would suggest that you use <em>Zarr</em> files to store large binary data files such as matrices unless you have a strong need for <em>HDF5</em> compatibility. One issue to be aware of when using Zarr is that the data object stored on disk is represented as a directory rather than a file; thus, when writing code to work with these files it’s important to use functions that can handle directories.</p>
 </section>
 <section id="symmetrical-matrices" class="level4" data-number="7.8.2.2">
@@ -1517,11 +1525,11 @@ Figure&nbsp;7.4: An example of a simple graph generated using <code>networkx</co
 <section id="data-organization-schemes" class="level2" data-number="7.9">
 <h2 data-number="7.9" class="anchored" data-anchor-id="data-organization-schemes"><span class="header-section-number">7.9</span> Data organization schemes</h2>
 <p>It is essential to use a consistent data organization scheme for one’s research data. This is obvious when the data are shared with other researchers, but even if the data will never be shared with anyone else, good organization is essential when one looks back at one’s own data in the future. Thus, good data organization is a gift to your future self!</p>
-<p>The most important principle of data organization is that the scheme should be easily understood and consistently applied. If a standard scheme exists in one’s field of research, then I would strongly suggest using that scheme, or at least adapting it to one’s local requirements. A second important principle is that file and folder names should be machine readable. Increasingly we want to use automated tools to parse large datasets, and a machine-readable organization scheme (as I discuss below) is essential to doing this effectively.</p>
+<p>The most important principle of data organization is that the scheme should be easily understood and consistently applied. If a standard scheme exists in one’s field of research, then I would strongly suggest using that scheme, or at least adapting it to one’s local requirements. A second important principle is that file and folder names should be machine readable. Increasingly we want to use automated tools to parse large datasets, and a machine-readable organization scheme is essential to doing this effectively.</p>
 <section id="file-granularity" class="level3" data-number="7.9.1">
 <h3 data-number="7.9.1" class="anchored" data-anchor-id="file-granularity"><span class="header-section-number">7.9.1</span> File granularity</h3>
 <p>One common decision that we need to make when managing data is whether to save data in more smaller files versus fewer larger files. The right answer to this question depends in part on how we will have to access the data. If we only need to access a small portion of the data and we can easily determine which file to open to obtain those data, then it probably makes sense to save many small files. However, if we need to combine data across many small files, then it likely makes sense to save the data as one large file. For example, in the data management notebook within the book’s project repository there is an example where I create a large (10000 x 100000) matrix of random numbers, and save them either to a single file or to a separate file for each row. When loading these data, the loading of the single file is about 5 times faster than loading the individual files.</p>
-<p>Another consideration about the number of files has to do with storage systems that are commonly used on high-performance computing systems. On these systems, it is common to have separate quotas for total space used (e.g., in terabytes) as well as for the number of <em>inodes</em>, which are structures that store information about files and folders on a UNIX filesystem. Thus, generating many small files (e.g., millions) can sometimes cause problems on these systems. For this reason, we generally err on the side of generating fewer larger files versus more smaller files when working on high-performance computing systems (as I discuss further in the later chapter on high-performance computing).</p>
+<p>Another consideration about the number of files has to do with storage systems that are commonly used on high-performance computing systems. On these systems, it is common to have separate quotas for total space used (e.g., in terabytes) as well as for the number of <em>inodes</em>, which are structures that store information about files and folders on a UNIX filesystem. Thus, generating many small files (e.g., millions) can sometimes cause problems on these systems. For this reason, we generally err on the side of generating fewer larger files versus more smaller files when working on high-performance computing systems (as I discuss further in Chapter&nbsp;<a href="book-performance.html" data-reference-type="ref" data-reference="ch:performance">[ch:performance]</a>).</p>
 </section>
 <section id="data-filefolder-naming-conventions" class="level3" data-number="7.9.2">
 <h3 data-number="7.9.2" class="anchored" data-anchor-id="data-filefolder-naming-conventions"><span class="header-section-number">7.9.2</span> Data file/folder naming conventions</h3>
@@ -1574,8 +1582,8 @@ Figure&nbsp;7.5: An example of a Gene Ontology graph for the entity “node of R
 </figure>
 </div>
 <p>Ontologies are very useful for specifying metadata, because they allow us to know exactly what a particular entry in the metadata means, and thus allow us to establish links between equivalent entities across datasets. For example, let’s say that a researcher wants to query a database for datasets related to insulin signaling in pancreatic beta cells in Type II diabetes, and that there are three relevant datasets in the database. Without an ontology, each of the teams might use different terms to refer to these cells (such as “pancreatic beta cells”, “insulin-producing cells”, and “islet beta cells”), making it difficult to link the datasets. However, if each of the datasets were to include metadata linked to a specific ontology (in this case, the identifier <code>CL:0000169</code> from the Cell Ontology, which refers to “type B pancreatic cell”), then it becomes much easier to find and link these datasets. There are at present a broad range of ontologies available for nearly every scientific domain; the BioPortal project (bioportal.bioontology.org) provides a tool to search across many existing ontologies.</p>
-<section id="metadata-file-formats" class="level3" data-number="7.10.1">
-<h3 data-number="7.10.1" class="anchored" data-anchor-id="metadata-file-formats"><span class="header-section-number">7.10.1</span> Metadata file formats</h3>
+<section id="sec:metadata-file-formats" class="level3" data-number="7.10.1">
+<h3 data-number="7.10.1" class="anchored" data-anchor-id="sec:metadata-file-formats"><span class="header-section-number">7.10.1</span> Metadata file formats</h3>
 <p>An important feature of metadata is that it needs to be <em>machine-readable</em>, meaning that it is provided in a structured format that can be automatically parsed by a computer. Common formats are Extensible Markup Language (XML) and JavaScript Object Notation (JSON). JSON is generally simpler and more human-readable, but it doesn’t natively provide the ability to define attributes for particular entries (such as the units of measurement) or link to ontologies. An extension of JSON known as <em>JSON-LD</em> (JSON for Linked Data) provides support for the latter, by allowing links to controlled vocabularies.</p>
 <p>For example, let’s say that I wanted to represent information about an author (myself) in JSON, which I might do like this:</p>
 <div class="sourceCode" id="cb17"><pre class="sourceCode json code-with-copy"><code class="sourceCode json"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
@@ -1641,7 +1649,7 @@ Figure&nbsp;7.5: An example of a Gene Ontology graph for the entity “node of R
 </section>
 <section id="codebooks" class="level3" data-number="7.11.2">
 <h3 data-number="7.11.2" class="anchored" data-anchor-id="codebooks"><span class="header-section-number">7.11.2</span> Codebooks</h3>
-<p>A codebook is meant to be a more human-friendly description of the content of the dataset, focusing on how the data were collected and coded. It often includes a detailed description of each variable that is meant to help understand and interpret the data. For the example above, the codebook might include the following:</p>
+<p>A codebook is meant to be a more human-friendly description of the content of the dataset, focusing on how the data were collected and coded. It often includes a detailed description of each variable that is meant to help understand and interpret the data. For the study described in the previous section, the codebook might include the following:</p>
 <p><em>Variable Information</em></p>
 <ul>
 <li><p>Variable name: crp</p></li>
@@ -1702,7 +1710,7 @@ Figure&nbsp;7.6: A depiction of the PROV data model entities and relations. (www
 </figcaption>
 </figure>
 </div>
-<p>There are several different ways to track provenance in practice, which vary in their complexity, comprehensiveness, and ease of use. I will discuss this further in the following chapter on workflows.</p>
+<p>There are several different ways to track provenance in practice, which vary in their complexity, comprehensiveness, and ease of use. I will discuss this further in Chapter&nbsp;<a href="book-workflows.html" data-reference-type="ref" data-reference="ch:workflows">[ch:workflows]</a> on workflows.</p>
 </section>
 <section id="handling-of-sensitive-data" class="level2" data-number="7.13">
 <h2 data-number="7.13" class="anchored" data-anchor-id="handling-of-sensitive-data"><span class="header-section-number">7.13</span> Handling of sensitive data</h2>
@@ -1765,10 +1773,10 @@ Figure&nbsp;7.6: A depiction of the PROV data model entities and relations. (www
 </section>
 <section id="version-control-for-data" class="level2" data-number="7.14">
 <h2 data-number="7.14" class="anchored" data-anchor-id="version-control-for-data"><span class="header-section-number">7.14</span> Version control for data</h2>
-<p>In the case of original data we never want to allow any changes, but for derived data we will often end up making changes to our workflows that result in changes in the data. As an example, let’s say that we are analyzing RNA-sequencing data, and we receive a notice that a bug was found in the specific version of STAR that we had used for sequence alignment. We would like to be able to track these changes, so that we know which data we are working with at any point in time. In many laboratories, this is achieved through file naming, resulting in a menagerie of files with names like “dataset_new_fixed_v2.tsv”. This can make it difficult to determine exactly which data were used in any analysis. In Chapter 2 we discussed the many reasons why we use version control for code, and many of those also apply to data as well. In the case of data, it is particularly important to be able to track the what, when, and why of any changes to the data, which is exactly the purpose of version control systems.</p>
+<p>In the case of original data we never want to allow any changes, but for derived data we will often end up making changes to our workflows that result in changes in the data. As an example, let’s say that we are analyzing RNA-sequencing data, and we receive a notice that a bug was found in the specific version of STAR that we had used for sequence alignment. We would like to be able to track these changes, so that we know which data we are working with at any point in time. In many laboratories, this is achieved through file naming, resulting in a menagerie of files with names like “dataset_new_fixed_v2.tsv”. This can make it difficult to determine exactly which data were used in any analysis. In Chapter&nbsp;<a href="book-essential-tools-and-techniques.html" data-reference-type="ref" data-reference="ch:essential-tools">[ch:essential-tools]</a> we discussed the many reasons why we use version control for code, and many of those also apply to data as well. In the case of data, it is particularly important to be able to track the what, when, and why of any changes to the data, which is exactly the purpose of version control systems.</p>
 <section id="using-git-for-data-version-control" class="level3" data-number="7.14.1">
 <h3 data-number="7.14.1" class="anchored" data-anchor-id="using-git-for-data-version-control"><span class="header-section-number">7.14.1</span> Using <em>git</em> for data version control</h3>
-<p>When the relevant data are small (e.g., smaller than a few megabytes) and stored in a text format (such as CSV/TSV), one can simply use <em>Git</em> to track changes in the data. (We will discuss in a later chapter why GitHub is not an optimal platform for sharing data, at least not on its own.).</p>
+<p>When the relevant data are small (e.g., smaller than a few megabytes) and stored in a text format (such as CSV/TSV), one can simply use <em>Git</em> to track changes in the data. (I will discuss in Chapter&nbsp;<a href="book-sharing.html" data-reference-type="ref" data-reference="ch:sharing">[ch:sharing]</a> why <em>GitHub</em> is not an optimal platform for sharing data, at least not on its own.).</p>
 <p>However, <em>Git</em> does not work well for version control on larger datasets using binary data files, particularly when they are stored in a compressed format (as is true for many image file formats such as <em>PNG</em> and <em>JPEG</em>). <em>Git</em> stores a complete snapshot of each file, but it keeps the repository compact using <em>delta compression</em> when it packs the database, storing only the binary changes between versions. This works well with code since small changes in the text result in small binary differences; however, because information is spread across the file for compressed binary data files, a small change in the file can result in large binary differences such that the database has to store nearly complete copies for each version, which bloats the database and slows performance.</p>
 </section>
 <section id="using-datalad-for-version-control-on-larger-datasets" class="level3" data-number="7.14.2">
@@ -1829,7 +1837,7 @@ Figure&nbsp;7.6: A depiction of the PROV data model entities and relations. (www
 </section>
 <section id="modifying-files" class="level4" data-number="7.14.2.2">
 <h4 data-number="7.14.2.2" class="anchored" data-anchor-id="modifying-files"><span class="header-section-number">7.14.2.2</span> Modifying files</h4>
-<p>Now let’s say that we want to make a change to one of the files and save the changes to the dataset. Files tracked by <em>DataLad</em> are read-only (“locked”) by default. If we want to edit them, then we need to use <code>datalad unlock</code> to unlock the file; note that in the foregoing examples, <code>DATA_URL</code> and <code>REPO</code> are placeholders for the actual paths to improve readability:</p>
+<p>Now let’s say that we want to make a change to one of the files and save the changes to the dataset. Files tracked by <em>DataLad</em> are read-only (“locked”) by default. If we want to edit them, then we need to use <code>datalad unlock</code> to unlock the file; note that in the these examples, <code>DATA_URL</code> and <code>REPO</code> are placeholders for the actual paths to improve readability:</p>
 <div class="sourceCode" id="cb23"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> datalad unlock data/demographics.csv</span>
 <span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="ex">unlock</span><span class="er">(</span><span class="ex">ok</span><span class="kw">)</span><span class="bu">:</span> data/demographics.csv <span class="er">(</span><span class="fu">file</span><span class="kw">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>We then use a Python script to make the change, which in this case is removing some columns from the dataset:</p>
@@ -1898,7 +1906,7 @@ Figure&nbsp;7.6: A depiction of the PROV data model entities and relations. (www
 <li><p>Archival storage media: In the past it was common to store data onto media such as writable DVDs or cartridge disks. A major problem with this kind of archiving is the inevitable obsolescence of storage media formats: When was the last time you saw a computer with a DVD reader, much less a Zip drive (which was the common medium when I was a postdoc)? This method should generally be avoided, except as a redundant backup to another storage form.</p></li>
 <li><p>Cloud storage: Increasingly, commercial cloud storage providers such as Dropbox or Google Drive are used as archival storage locations. However, these providers do not guarantee long-term availability of the data, and they require extra work to ensure data integrity. I generally use these tools as an additional redundant store for much of my older data, but I would not want to rely upon them as my sole archival storage.</p></li>
 </ul>
-<p>As I will discuss in more detail in the later chapter on sharing of research objects, it is generally preferably to archive data in a location that has a long-term preservation policy and verifiability. This can include institutional repositories (usually run by librarians, who have deep expertise in archiving), general purpose repositories (like Zenodo), or domain-specific repositories.</p>
+<p>As I will discuss in more detail in Chapter&nbsp;<a href="book-sharing.html" data-reference-type="ref" data-reference="ch:sharing">[ch:sharing]</a> on sharing of research objects, it is generally preferably to archive data in a location that has a long-term preservation policy and verifiability. This can include institutional repositories (usually run by librarians, who have deep expertise in archiving), general purpose repositories (like Zenodo), or domain-specific repositories.</p>
 
 
 </section>
